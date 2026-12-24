@@ -1,7 +1,6 @@
 // Renders the images of the public landing page (docs/index.html) into
 // docs/assets/:
-//   shot-*.jpg      the raw captures in store/raw/, without the browser's
-//                   scrollbar and mouse pointer, as compressed JPEGs
+//   shot-*.jpg      the captures in store/raw/, as compressed JPEGs
 //   og-image.png    1200×630 social preview (Open Graph, Twitter, WhatsApp)
 //   icon.svg, icon-*.png  favicon and touch icon
 //
@@ -23,17 +22,15 @@ mkdirSync(outDir, { recursive: true });
 const channel = process.env.LMDE_CHANNEL ?? "msedge";
 const browser = await chromium.launch(channel === "chromium" ? {} : { channel });
 
-/** Same captures and pointer covers as store-assets.mjs (raw-capture pixels). */
+/** Same captures and covers as store-assets.mjs (raw-capture pixels). */
 const SHOTS = [
-  { raw: "1-lista.jpg", out: "shot-lista.jpg", cover: [792, 704, 24, 27] },
-  { raw: "2-visual.jpg", out: "shot-visual.jpg", cover: [792, 704, 24, 27] },
+  { raw: "1-lista.webp", out: "shot-lista.jpg" },
+  { raw: "2-visual.webp", out: "shot-visual.jpg" },
   { raw: "3-menu.jpg", out: "shot-menu.jpg" },
-  { raw: "4-cor.jpg", out: "shot-cor.jpg", cover: [792, 704, 24, 27] },
+  { raw: "4-cor.webp", out: "shot-cor.jpg", cover: [0, 0, 2000, 6] },
 ];
-const RAW_WIDTH = 1568;
-const RAW_HEIGHT = 731;
-const RAW_CROP_RIGHT = 14;
-const WIDTH = RAW_WIDTH - RAW_CROP_RIGHT;
+const WIDTH = 2000;
+const HEIGHT = 932;
 
 try {
   for (const { raw, out, cover } of SHOTS) {
@@ -41,15 +38,15 @@ try {
     const coverBox = cover
       ? `<div style="position:absolute;background:#fff;left:${cover[0]}px;top:${cover[1]}px;width:${cover[2]}px;height:${cover[3]}px"></div>`
       : "";
-    const page = await browser.newPage({ viewport: { width: WIDTH, height: RAW_HEIGHT } });
+    const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
     await page.setContent(`<!doctype html><body style="margin:0;overflow:hidden;position:relative">
-      <img src="data:image/jpeg;base64,${image}" style="display:block">${coverBox}</body>`);
+      <img src="data:image/${path.extname(raw) === ".webp" ? "webp" : "jpeg"};base64,${image}" style="display:block">${coverBox}</body>`);
     await page.screenshot({ path: path.join(outDir, out), type: "jpeg", quality: 80 });
     await page.close();
   }
 
   const icon = readFileSync(path.join(root, "assets", "icon.svg"), "utf8");
-  const shot = readFileSync(path.join(storeDir, "raw", "1-lista.jpg")).toString("base64");
+  const shot = readFileSync(path.join(storeDir, "raw", "1-lista.webp")).toString("base64");
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
   await page.setContent(`<!doctype html><html><head>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=block">
@@ -67,7 +64,7 @@ try {
       <h1>LigaMagic Deckbuilder Enhancer</h1>
       <p>Monte e valide decks na LigaMagic: legalidade, orçamento do Commander 500 e gráficos em tempo real.</p>
     </div>
-    <img class="shot" src="data:image/jpeg;base64,${shot}">
+    <img class="shot" src="data:image/webp;base64,${shot}">
   </body></html>`);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(outDir, "og-image.png") });

@@ -1,4 +1,5 @@
-import { detectLigaMagicPage } from "./page-detection";
+import { detectLigaMagicPage, isLigaMagicHost } from "./page-detection";
+import { createHeaderLink, type HeaderLink } from "./header-link";
 import { watchPage } from "../lib/capture/watch-deck-page";
 import { parseDeckPage } from "../lib/capture/deck-page-parser";
 import { createCaptureEmitter, type CaptureSource } from "../lib/capture/capture-emitter";
@@ -36,13 +37,15 @@ export interface RunningContentScript {
 }
 
 /**
- * Runs on every LigaMagic page. On anything but a deck view
- * (`?view=dks/deck`) it does nothing. On those pages it captures the page into an
+ * Runs on every LigaMagic page, adding the "Meus Decks" link to LigaMagic's
+ * header. On anything but a deck view (`?view=dks/deck`) or a pending save on
+ * the editor, that is all it does. On deck views it captures the page into an
  * in-memory emitter, then shows either the deckbuilder over the page or
  * LigaMagic's own page with a floating "Deckbuilder Enhancer" button, per the
  * remembered view choice.
  */
 export function startContentScript(deps: ContentScriptDeps): RunningContentScript | undefined {
+  const headerLink = isLigaMagicHost(deps.url) ? addHeaderLink(deps) : undefined;
   const pageKind = detectLigaMagicPage(deps.url);
   if (pageKind === "none") return undefined;
   if (pageKind === "editor") {
@@ -119,8 +122,19 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
       mounted?.unmount();
       host.destroy();
       openButton.destroy();
+      headerLink?.destroy();
     },
   };
+}
+
+/** The link is an extra: if LigaMagic's header breaks it, the deckbuilder still runs. */
+function addHeaderLink({ doc, url }: ContentScriptDeps): HeaderLink | undefined {
+  try {
+    return createHeaderLink(doc);
+  } catch (error) {
+    console.error("LigaMagic Deckbuilder Enhancer: failed to add the Meus Decks link", error);
+    return undefined;
+  }
 }
 
 // Guarded so the module can be imported under test without an extension runtime.

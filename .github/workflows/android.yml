@@ -2,7 +2,8 @@
 #
 # Em cada push ou PR que mexe em android/ ou extension/, gera o APK de debug
 # e o deixa como artefato da execução (aba Actions → a execução → Artifacts),
-# para instalar e testar no celular.
+# para instalar e testar no celular. Junto vai a extensão do mesmo código, para
+# o Chrome, o Edge, o Opera e o Brave.
 #
 # Quando uma release é publicada, gera o APK de release assinado e o anexa à
 # release, se as credenciais de assinatura estiverem cadastradas em Settings →
@@ -10,11 +11,9 @@
 # elas, a release segue sem APK. É esse APK que o app instalado baixa para se
 # atualizar (android/app/src/main/kotlin/.../AppUpdater.kt).
 #
-# O workflow Release chama este workflow (workflow_call) logo depois de criar
-# a release: a release que ele cria com o GITHUB_TOKEN não dispara o evento
-# "release" nos outros workflows. O evento vale para a release publicada pela
-# interface do GitHub (um rascunho, por exemplo). Para anexar o APK a uma
-# release que ficou sem ele, rode este workflow à mão com a tag.
+# O workflow Release chama este workflow (workflow_call) quando uma release é
+# publicada. Para anexar o APK a uma release que ficou sem ele, rode este
+# workflow à mão com a tag.
 name: Android
 
 on:
@@ -33,8 +32,6 @@ on:
       - "android/**"
       - "extension/**"
       - ".github/workflows/android.yml"
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -48,8 +45,8 @@ permissions:
 # Os builds de uma release nunca são cancelados; os de uma branch, sim, por um
 # push mais novo.
 concurrency:
-  group: android-${{ inputs.tag || github.event.release.tag_name || github.ref }}
-  cancel-in-progress: ${{ !(inputs.tag || github.event.release.tag_name) }}
+  group: android-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ !inputs.tag }}
 
 jobs:
   apk:
@@ -57,11 +54,11 @@ jobs:
     env:
       HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       # A tag da release que recebe o APK; vazia nos builds de debug.
-      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.event.release.tag_name || github.ref }}
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -101,11 +98,49 @@ jobs:
           ./gradlew assembleDebug
           rm -f "$RUNNER_TEMP/debug.keystore"
 
-      - uses: actions/upload-artifact@v4
+      # A versão do app é a de extension/package.json (app/build.gradle.kts); o
+      # número da execução diferencia os builds de uma mesma versão.
+      - name: Pôr a versão e o número da execução no nome do APK de debug
+        id: debug
+        if: env.TAG == ''
+        run: |
+          name="ligamagic-deckbuilder-enhancer-v$(node -p "require('./extension/package.json').version")-debug-$GITHUB_RUN_NUMBER"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "apk=$RUNNER_TEMP/$name.apk" >> "$GITHUB_OUTPUT"
+
+      # Dois artefatos: o próprio APK, com o nome do arquivo, e ele num .zip.
+      - uses: actions/upload-artifact@v7
         if: env.TAG == ''
         with:
-          name: deckbuilder-enhancer-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.debug.outputs.apk }}
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: env.TAG == ''
+        with:
+          name: ${{ steps.debug.outputs.name }}
+          path: ${{ steps.debug.outputs.apk }}
+          if-no-files-found: error
+
+      # A extensão para o navegador: extraia o .zip e carregue a pasta sem
+      # compactação. O Firefox fica de fora: só instala extensões assinadas.
+      - name: Extensão para o navegador
+        id: extension
+        if: env.TAG == ''
+        working-directory: extension
+        run: |
+          npm run build
+          echo "name=ligamagic-deckbuilder-enhancer-v$(node -p "require('./package.json').version")-chromium-$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: env.TAG == ''
+        with:
+          name: ${{ steps.extension.outputs.name }}
+          path: |
+            extension/dist
+            !extension/dist/**/*.map
           if-no-files-found: error
 
       - name: APK de release assinado

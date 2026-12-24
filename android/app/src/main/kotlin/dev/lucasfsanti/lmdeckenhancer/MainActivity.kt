@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
         updater = AppUpdater(this)
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl(ligaMagicUrl(intent) ?: LigaMagic.HOME_URL)
+            webView.loadUrl(startUrl(savedInstanceState))
         }
     }
 
@@ -105,7 +105,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        // Only for a screen Android rebuilds in place (recreate()). One it
+        // closed in the background opens on Meus Decks again (startUrl).
+        if (isChangingConfigurations) webView.saveState(outState)
     }
 
     override fun onResume() {
@@ -144,6 +146,18 @@ class MainActivity : ComponentActivity() {
                 }
                 .show()
         }
+    }
+
+    /**
+     * The first page: the link that opened the app, or Meus Decks. A saved
+     * state or a launch from the recent apps still carries the link of an
+     * earlier opening, which no longer counts; a new link reaches a screen
+     * with a saved state through onNewIntent.
+     */
+    private fun startUrl(savedInstanceState: Bundle?): String {
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val link = if (savedInstanceState == null && !fromRecents) ligaMagicUrl(intent) else null
+        return link ?: LigaMagic.HOME_URL
     }
 
     /** The LigaMagic page a "Abrir com" link asks for, if that's what the intent carries. */

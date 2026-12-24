@@ -84,14 +84,16 @@ node scripts/render-icons.mjs
 
 ### Site público
 
-O GitHub Pages publica a pasta `docs/` da `main` em https://lm-deckenhancer.lucasfsanti.dev/ (o domínio está em `docs/CNAME`; o endereço antigo, `lucasfsanti.github.io/LigaMagic-Deckbuilder-Enhancer/`, redireciona para ele):
+O workflow **Site** ([`pages.yml`](../.github/workflows/pages.yml)) publica a pasta `docs/` no GitHub Pages quando sai uma versão, com o `docs/` da tag dela, para o site não descrever o que ainda não dá para baixar. Um merge na `main` não muda o site; para corrigi-lo entre versões, rode **Actions → Site → Run workflow** na `main`. Isso exige **Settings → Pages → Source: GitHub Actions**, onde também fica o domínio.
+
+O endereço é https://lm-deckenhancer.lucasfsanti.dev/ (o endereço antigo, `lucasfsanti.github.io/LigaMagic-Deckbuilder-Enhancer/`, redireciona para ele):
 
 - `docs/index.html` — a página da extensão, escrita à mão, com as meta tags de SEO, Open Graph e os dados estruturados (`SoftwareApplication` e `FAQPage`). Ao mudar uma funcionalidade, atualize o texto, o JSON-LD e a `lastmod` de `docs/sitemap.xml`.
-- `docs/assets/` — capturas, imagem de compartilhamento e ícones, gerados de `store/raw/` por `node scripts/site-assets.mjs` (Playwright, como `store-assets.mjs`).
+- `docs/assets/` — capturas, imagem de compartilhamento e ícones, gerados de `store/raw/` por `node scripts/site-assets.mjs` (Playwright, como `store-assets.mjs`). Das telas do app, `app-decks.jpg` e `app-lista.jpg` são capturas do próprio app, sem o nome da conta nem anúncios; `app-grade.jpg` e `app-carta.jpg` saem da demonstração, por `node scripts/app-shots.mjs`.
 - `docs/demo/` — a demonstração offline, gerada por `npm run build:demo`, que só reescreve essa pasta.
 - `docs/privacidade.html` — a política de privacidade.
 
-As capturas são montadas por `scripts/store-assets.mjs` a partir de `store/raw/`: telas tiradas à mão num navegador de verdade, num deck público do LigaMagic ao vivo (o Cloudflare do LigaMagic bloqueia navegadores automatizados), com o nome da conta escondido do cabeçalho. Cada uma ganha uma moldura laranja com legenda; as legendas ficam no script. Depois de trocar uma captura ou uma legenda:
+As capturas são montadas por `scripts/store-assets.mjs` a partir de `store/raw/`: telas tiradas à mão num navegador de verdade, num deck público do LigaMagic ao vivo (o Cloudflare do LigaMagic bloqueia navegadores automatizados), com o nome da conta escondido do cabeçalho. A do menu da carta (`3-menu.jpg`) vem da demonstração, por `node scripts/app-shots.mjs`. Cada uma ganha uma moldura laranja com legenda; as legendas ficam no script. Depois de trocar uma captura ou uma legenda:
 
 ```bash
 npm install --no-save playwright
@@ -118,10 +120,16 @@ Antes de cada envio, suba a versão em `package.json` e em `public/manifest.json
 
 ## 🏷️ Publicando no GitHub Releases
 
-1. Suba a versão em `package.json` (e no `package-lock.json`, com `npm version <x.y.z> --no-git-tag-version`) e em `public/manifest.json`, num PR, e faça o merge na `main`. A `main` só aceita mudanças por PR, então o workflow não sobe a versão sozinho.
-2. Em **Actions → Release → Run workflow**, rode na branch `main`. Marque "rascunho" para revisar a release antes de publicar.
+Suba a versão em `package.json` (e no `package-lock.json`, com `npm version <x.y.z> --no-git-tag-version`), em `public/manifest.json` e nos dados estruturados de `docs/index.html`, num PR. **O merge desse PR na `main` publica a versão sozinho**; um merge que não sobe a versão não publica nada.
 
-O workflow [`release.yml`](../.github/workflows/release.yml) confere que as duas versões batem e que ela ainda não foi publicada, roda o typecheck e os testes, executa `npm run package`, cria a tag `vX.Y.Z` e a release com os três zips. O texto da release vem de [`.github/release-notes.md`](../.github/release-notes.md), com `{{VERSION}}` trocado pela versão, seguido da lista de PRs desde a release anterior. Em seguida, o workflow [`stores.yml`](../.github/workflows/stores.yml) envia a versão às lojas (veja abaixo), o [`android.yml`](../.github/workflows/android.yml) anexa o APK do app Android e o [`firefox-xpi.yml`](../.github/workflows/firefox-xpi.yml) anexa o XPI do Firefox. Se a release foi criada como rascunho, isso tudo acontece quando você a publica.
+O workflow [`release.yml`](../.github/workflows/release.yml) confere que as duas versões batem e que ela ainda não foi publicada, roda o typecheck e os testes, executa `npm run package`, cria a tag `vX.Y.Z` e a release com os três zips. O texto da release vem de [`.github/release-notes.md`](../.github/release-notes.md), com `{{VERSION}}` trocado pela versão, seguido da lista de PRs desde a release anterior. Em seguida, ele chama:
+
+- [`android.yml`](../.github/workflows/android.yml), que anexa o APK do app Android;
+- [`firefox-xpi.yml`](../.github/workflows/firefox-xpi.yml), que anexa o XPI do Firefox;
+- [`stores.yml`](../.github/workflows/stores.yml), que envia a versão às lojas (veja abaixo);
+- [`pages.yml`](../.github/workflows/pages.yml), que publica o site, depois do APK.
+
+Ele também roda quando você publica uma release pela interface do GitHub: gera os pacotes que faltam, os anexa e segue igual. A tag tem de ser a da versão do código (`v0.3.0` para `0.3.0`). Uma pré-release recebe os arquivos, mas não vai para as lojas nem muda o site. E pode ser rodado à mão, na `main`, em **Actions → Release → Run workflow**, se a publicação automática falhar antes de criar a release.
 
 ## 🔄 Atualizações de quem instala pelo GitHub
 
@@ -130,7 +138,7 @@ O workflow [`release.yml`](../.github/workflows/release.yml) confere que as duas
 
 ## 🚀 Envio automático às lojas
 
-O workflow **Lojas** ([`stores.yml`](../.github/workflows/stores.yml)) pega os zips da release e manda a versão para revisão na Chrome Web Store, no Edge Add-ons e no Firefox Add-ons. Cada loja publica a versão quando a revisão dela passa. Ele roda sozinho depois do workflow Release e pode ser rodado à mão em **Actions → Lojas → Run workflow** (com a tag e a loja), para reenviar uma versão que falhou.
+O workflow **Lojas** ([`stores.yml`](../.github/workflows/stores.yml)) pega os zips da release e manda a versão para revisão na Chrome Web Store, no Edge Add-ons e no Firefox Add-ons. Cada loja publica a versão quando a revisão dela passa. O workflow Release o chama a cada versão, e ele pode ser rodado à mão em **Actions → Lojas → Run workflow** (com a tag e a loja), para reenviar uma versão que falhou.
 
 Cada loja é um job separado: uma falha não impede as outras, e a loja sem credenciais é pulada com um aviso. As credenciais ficam em **Settings → Secrets and variables → Actions → New repository secret**. Os jobs usam o ambiente `lojas`: para aprovar cada envio antes de ele sair, adicione-se como revisor obrigatório em **Settings → Environments → lojas**.
 
@@ -152,6 +160,8 @@ Usa uma conta de serviço do Google Cloud, sem login interativo.
 Depois de cadastrar, apague o JSON do computador: ele dá acesso de envio à loja.
 
 ### Microsoft Edge Add-ons
+
+O envio ao Edge está **desligado** até a extensão ter a autorização para publicar lá. Para ligá-lo, crie a variável `EDGE_HABILITADO` com o valor `true` em **Settings → Secrets and variables → Actions → Variables**.
 
 1. No [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), abra **Microsoft Edge → Publish API** e clique em **Create API credentials**.
 2. Copie o **Client ID** e a **API key**. A chave expira: a página mostra a validade, e é preciso gerar outra e atualizar o secret antes disso.
@@ -193,6 +203,7 @@ node scripts/verify-in-page-lifecycle.mjs  # duas abas com decks diferentes, "Ve
 node scripts/verify-drag.mjs      # um arraste real com o ponteiro entre zonas
 node scripts/verify-drag-scroll.mjs   # arrastar e rolar a página no meio: o destaque e a soltura seguem o ponteiro
 node scripts/verify-zone-collapse.mjs      # recolher/expandir zonas, soltar numa zona recolhida
+node scripts/verify-header-link.mjs  # atalho "Meus Decks" no cabeçalho do LigaMagic, em várias larguras
 node scripts/verify-header-and-gap-preview.mjs  # cabeçalho das zonas e prévia de espaço ao arrastar
 node scripts/verify-reapply-sort.mjs  # ordem manual por arraste: "Ordenar por" mostra "Ordem manual", e escolher de novo a ordenação ativa (mouse, teclado, menu "Exibição" do celular) reordena
 node scripts/verify-mana-cost-and-filter.mjs    # ícones de custo de mana e filtro universal

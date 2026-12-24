@@ -2,14 +2,13 @@
  * LigaMagic's own page chrome while the deckbuilder is shown:
  *
  * - LigaMagic's header (`#main-header`: logo, search, account, notifications,
- *   messages, cart and the main menu) stays on screen and untouched, so every
- *   link and control keeps its original behavior.
+ *   messages, cart and the main menu) stays on screen, so every link and
+ *   control keeps its original behavior. The extension changes one
+ *   spot of it: the logo, which makes room for "Meus Decks" (header-link.ts).
  * - The page's content (`body > main`) is hidden in place, never removed, so
  *   LigaMagic's scripts keep working and "Ver página original" shows it again
  *   as it was. It keeps its width while hidden, so charts LigaMagic draws
  *   there still lay out correctly.
- *
- * Nothing is added to LigaMagic's header.
  */
 
 export const HIDDEN_ATTRIBUTE = "data-lmde-hidden";

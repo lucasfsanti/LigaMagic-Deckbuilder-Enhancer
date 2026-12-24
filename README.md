@@ -135,6 +135,9 @@ flowchart LR
 - 🧾 **Barra do deck sempre visível** com o nome e o formato do deck, o
   valor do deck, a validação e "Salvar"; logo abaixo, o filtro, os
   controles de visualização e a busca de cartas.
+- 🏠 **Atalho "Meus Decks"** na barra superior do LigaMagic, em qualquer
+  página do site, ao lado do logo. Em telas menores, o logo dá lugar ao
+  símbolo "L" e, no celular, o atalho mostra só o ícone.
 - ➕ **Busca de cartas do LigaMagic** dentro do deckbuilder: cada resultado
   traz o custo de mana da carta e quantas cópias já estão em cada zona, e
   é adicionado à zona que você escolher, com o preço buscado no LigaMagic.
@@ -196,7 +199,7 @@ alterações continuam lá. Para exportar, use
 
 **Pelo GitHub, sem a loja:** cada versão é publicada em [Releases](https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest). Se já tiver a versão da loja, desinstale-a antes.
 
-- **Chrome, Edge, Opera, Opera GX e Brave:** baixe o `…-chromium.zip` e extraia para uma pasta que vai ficar no computador. Abra `chrome://extensions` (`edge://extensions`, `opera://extensions`, `brave://extensions`), ative o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e escolha a pasta. Instalada assim, a extensão não se atualiza sozinha: quando sai uma versão nova, o rodapé do deckbuilder mostra **Nova versão**, com o link para ela.
+- **Chrome, Edge, Opera, Opera GX e Brave:** baixe o `…-chromium.zip` e extraia para uma pasta que vai ficar no computador. Abra `chrome://extensions` (`edge://extensions`, `opera://extensions`, `brave://extensions`), ative o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e escolha a pasta. Instalada assim, a extensão não se atualiza sozinha: quando sai uma versão nova, o rodapé do deckbuilder mostra **Nova versão**, com o link para ela. Para testar o último código antes da release, use o artefato `…-chromium-N` da última execução do workflow **Android**, na aba Actions.
 - **Firefox (142+):** baixe o `…-firefox.xpi`, assinado pela Mozilla, arraste-o para uma janela do Firefox (ou use **Instalar extensão de um arquivo…**, na engrenagem de `about:addons`) e clique em **Adicionar**. A extensão fica instalada e se atualiza sozinha a cada versão nova, pelas releases do GitHub.
 
 **Android:** há duas opções. A extensão funciona no Firefox para Android (142+). Também há um app, o **Deckbuilder Enhancer**, que abre o LigaMagic com o deckbuilder já dentro, sem depender de um navegador com extensões; o APK é distribuído pelo GitHub, fora da Play Store, e o app se atualiza sozinho a cada nova versão. Como instalar, compilar e as limitações (o login com Google não funciona dentro do app) estão em **[`android/README.md`](android/README.md)**.
@@ -217,7 +220,7 @@ O código do deckbuilder fica todo em `extension/`; `android/` é o app Android,
 
 Extensão Manifest V3 para Chrome, Edge e Firefox, sem backend próprio, em três partes:
 
-1. **Content script** (`content.js`, pequeno) — só ativo em páginas do LigaMagic; nas páginas de deck (`?view=dks/deck`, não a lista `?view=dks/decks`) lê o HTML da página e captura cartas/zonas/preços/arte e o formato do deck, mantendo a captura atualizada enquanto a página muda. Também cuida da alternância entre o deckbuilder e a página original e, no salvamento pelo editor visível, preenche o formulário do editor do LigaMagic.
+1. **Content script** (`content.js`, pequeno) — só ativo em páginas do LigaMagic; em todas elas, põe o atalho "Meus Decks" na barra superior; nas páginas de deck (`?view=dks/deck`, não a lista `?view=dks/decks`) lê o HTML da página e captura cartas/zonas/preços/arte e o formato do deck, mantendo a captura atualizada enquanto a página muda. Também cuida da alternância entre o deckbuilder e a página original e, no salvamento pelo editor visível, preenche o formulário do editor do LigaMagic.
 2. **Deckbuilder** (`ui.js`, carregado sob demanda só nas páginas de deck) — onde a UI de fato vive: organizador, busca de cartas, orçamento, legalidade, gráficos e salvamento, renderizados num shadow root no lugar do conteúdo da página do LigaMagic, abaixo da barra do próprio LigaMagic; o conteúdo original continua carregado, só escondido. Para salvar, carrega o editor do LigaMagic num frame invisível da própria página do deck, preenche as listas e envia pelo botão do LigaMagic.
 3. **Service worker de background** — faz as chamadas à API pública do Scryfall para enriquecer as cartas (tipo, cor, CMC, legalidade) e resolve a lista de banidos do Duel Commander.
 
@@ -240,7 +243,7 @@ extension/           a extensão em si — código-fonte, testes, scripts de bui
   demo/               página da demonstração offline
   src/android/        o que o app Android põe no lugar das APIs de extensão (chrome.storage, mensagens, fetch do Scryfall)
 android/             o app Android: WebView com o LigaMagic e o script da extensão injetado em cada página
-docs/                o site publicado pelo GitHub Pages: página da extensão, demonstração e política de privacidade
+docs/                o site, publicado no GitHub Pages a cada release: página da extensão, demonstração e política de privacidade
 ```
 
 ### 🧪 Testes e verificação

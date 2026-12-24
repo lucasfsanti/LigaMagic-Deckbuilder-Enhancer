@@ -4,11 +4,11 @@
 //   promo-440x280.png    the small promo tile (Chrome, Edge)
 //   marquee-1400x560.png the marquee promo tile (Chrome, optional)
 //
-// The raw captures are taken by hand in a real browser on a live, public
-// LigaMagic deck page (LigaMagic's Cloudflare blocks automated browsers), at
-// a 1568×731 viewport, with the signed-in account name hidden from the
-// header. To refresh one, replace its file in store/raw/, keeping the size,
-// and update the caption and cursor cover below.
+// The raw captures are 2000×932: a 1568×731 viewport, taken by hand in a real
+// browser on a live, public LigaMagic deck page (LigaMagic's Cloudflare blocks
+// automated browsers), without the signed-in account's name. 3-menu.jpg comes
+// from the offline demo instead, by app-shots.mjs. To refresh one, replace its
+// file in store/raw/, keeping the size, and update the caption and cover below.
 //
 //   npm install --no-save playwright
 //   node scripts/store-assets.mjs
@@ -30,26 +30,24 @@ const browser = await chromium.launch(channel === "chromium" ? {} : { channel })
 const FONT = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=block">`;
 
 /**
- * Captures in store/raw/ (1568×731) and their captions. `cover` hides the
- * mouse pointer, in raw-capture pixels, with the white of the deckbuilder's
- * footer it rests on.
+ * Captures in store/raw/ (2000×932) and their captions. `cover` is a box, in
+ * raw-capture pixels, painted white over leftovers of the page scrolled under
+ * the deck's bar.
  */
 const SCREENSHOTS = [
-  { raw: "1-lista.jpg", caption: "Interface mais prática, com validação em tempo real", cover: [792, 704, 24, 27] },
-  { raw: "2-visual.jpg", caption: "Veja o deck em lista ou com a arte das cartas", cover: [792, 704, 24, 27] },
+  { raw: "1-lista.webp", caption: "Interface mais prática, com validação em tempo real" },
+  { raw: "2-visual.webp", caption: "Veja o deck em lista ou com a arte das cartas" },
   { raw: "3-menu.jpg", caption: "Mova, ajuste e consulte cartas com um clique" },
-  { raw: "4-cor.jpg", caption: "Agrupe e ordene as cartas do jeito que preferir", cover: [792, 704, 24, 27] },
+  { raw: "4-cor.webp", caption: "Agrupe e ordene as cartas do jeito que preferir", cover: [0, 0, 2000, 6] },
 ];
-const RAW_WIDTH = 1568;
-const RAW_HEIGHT = 731;
-/** The browser's scrollbar, cut off the right edge. */
-const RAW_CROP_RIGHT = 14;
+const RAW_WIDTH = 2000;
+const RAW_HEIGHT = 932;
 const SHOT_WIDTH = 1200;
 
 try {
   for (const [index, { raw, caption, cover }] of SCREENSHOTS.entries()) {
     const image = readFileSync(path.join(storeDir, "raw", raw)).toString("base64");
-    const k = SHOT_WIDTH / (RAW_WIDTH - RAW_CROP_RIGHT);
+    const k = SHOT_WIDTH / RAW_WIDTH;
     const coverBox = cover
       ? `<div style="position:absolute;background:#fff;left:${cover[0] * k}px;top:${cover[1] * k}px;width:${cover[2] * k}px;height:${cover[3] * k}px"></div>`
       : "";
@@ -64,7 +62,7 @@ try {
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
       .shot img { display: block; width: ${Math.round(RAW_WIDTH * k)}px; }
     </style></head><body><h1>${caption}</h1>
-      <div class="shot"><img src="data:image/jpeg;base64,${image}">${coverBox}</div></body></html>`);
+      <div class="shot"><img src="data:image/${path.extname(raw) === ".webp" ? "webp" : "jpeg"};base64,${image}">${coverBox}</div></body></html>`);
     await page.evaluate(() => document.fonts.ready);
     const name = `screenshot-${index + 1}.png`;
     await page.screenshot({ path: path.join(storeDir, name) });

@@ -38,6 +38,11 @@ flowchart LR
   - As chamadas à API do Scryfall saem do app (`ScryfallProxy.kt`), só para
     `https://api.scryfall.com`, e assim a política de segurança (CSP) da
     página do LigaMagic não as bloqueia.
+- **Página inicial:** aberto pelo ícone, o app sempre começa em "Meus Decks",
+  mesmo que o Android o tenha encerrado em segundo plano. Se ele ainda estava
+  aberto em segundo plano, continua na página em que estava, com as
+  alterações não salvas do deck. Um link do LigaMagic aberto com o app abre a
+  página do link.
 - **`MainActivity.kt`** cuida do resto do navegador: voltar, carregamento,
   cookies (o login fica salvo), downloads (pelo `DownloadManager`, com a
   sessão do LigaMagic), envio de arquivos e links. Páginas web abertas na mesma
@@ -66,10 +71,11 @@ instalar:
      atualiza a versão instalada; instalado assim, o app se atualiza sozinho
      (veja [Atualizações](#atualizações)).
    - **Último código:** na aba Actions, workflow **Android**, abra a última
-     execução e baixe o artefato `deckbuilder-enhancer-debug-apk`. O app de
-     debug se chama **Deckbuilder Enhancer (debug)** e é instalado ao lado do
-     app das releases, com os próprios dados (e o próprio login no
-     LigaMagic). Com a chave de debug cadastrada nos secrets (veja
+     execução e baixe o artefato `ligamagic-deckbuilder-enhancer-vX.Y.Z-debug-N.apk`
+     (N é o número da execução), que já vem sem `.zip` (o de mesmo nome sem `.apk` é ele num `.zip`). O app de
+     debug se chama **Deckbuilder Enhancer (debug)**, tem o ícone roxo com a
+     faixa "DEV" e é instalado ao lado do app das releases, com os próprios
+     dados (e o próprio login no LigaMagic). Com a chave de debug cadastrada nos secrets (veja
      [Chave de debug](#chave-de-debug)), todo APK de debug do Actions sai
      com a mesma assinatura, e um novo instala por cima do anterior. Só um
      APK mais antigo que o instalado (de `versionCode` menor) não instala

@@ -63,12 +63,17 @@ describe("Android entry", () => {
     expect(startContentScript).not.toHaveBeenCalled();
   });
 
-  it("does nothing on LigaMagic pages the extension leaves alone, or on other sites", () => {
-    for (const href of ["https://www.ligamagic.com.br/?view=dks/decks", "https://example.com/?view=dks/deck&id=1"]) {
-      const { win } = fakeWindow();
-      (win as unknown as { location: { href: string } }).location.href = href;
-      expect(startInPage(win)).toBeUndefined();
-    }
+  it("runs on LigaMagic's other pages too, for the Meus Decks link in the header", async () => {
+    const { win } = fakeWindow();
+    win.location.href = "https://www.ligamagic.com.br/?view=dks/decks";
+    await startInPage(win);
+    expect(startContentScript).toHaveBeenCalledOnce();
+  });
+
+  it("does nothing on other sites", () => {
+    const { win } = fakeWindow();
+    win.location.href = "https://example.com/?view=dks/deck&id=1";
+    expect(startInPage(win)).toBeUndefined();
     expect(startContentScript).not.toHaveBeenCalled();
   });
 

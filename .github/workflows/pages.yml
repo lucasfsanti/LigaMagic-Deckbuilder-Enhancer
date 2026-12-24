@@ -1,0 +1,68 @@
+# Publica o site (a pasta docs/) no GitHub Pages, só quando sai uma versão:
+# assim ele nunca descreve algo que ainda não dá para baixar.
+#
+# Requer Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Com "Deploy from a branch", o GitHub publica docs/ a cada push na main,
+# sem passar por aqui.
+#
+# O workflow Release chama este workflow depois de anexar o APK à release. Para
+# corrigir o site entre versões, rode à mão na branch main: sem ref, vai o
+# docs/ da main.
+name: Site
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag ou branch de onde sai o docs/ (por exemplo, v0.3.0); vazio usa a main"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # O ambiente github-pages só aceita publicações da main, e o Release de uma
+  # release publicada pela interface do GitHub roda na tag: nesse caso, este
+  # job só dispara este mesmo workflow na main.
+  release-publicada:
+    if: ${{ github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.ref }}
+    steps:
+      - run: gh workflow run pages.yml --ref main -f "ref=$TAG"
+
+  publicar:
+    if: ${{ github.event_name != 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

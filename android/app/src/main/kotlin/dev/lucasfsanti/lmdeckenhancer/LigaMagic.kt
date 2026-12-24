@@ -4,8 +4,11 @@ import android.net.Uri
 
 /** Where the app starts, and which pages the extension runs on. */
 object LigaMagic {
-    /** The user's deck list: the shortest way to a deck the deckbuilder opens. */
-    const val HOME_URL = "https://www.ligamagic.com.br/?view=dks/decks"
+    /**
+     * The user's deck list (Meus Decks): the shortest way to a deck the
+     * deckbuilder opens. Without `myown`, it lists everyone's decks.
+     */
+    const val HOME_URL = "https://www.ligamagic.com.br/?view=dks/decks&myown=1"
 
     /** The extension's pages, as in its manifest's content_scripts matches. */
     val ORIGINS: Set<String> = setOf(
