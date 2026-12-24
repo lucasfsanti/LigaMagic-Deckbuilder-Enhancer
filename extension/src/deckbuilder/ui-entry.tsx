@@ -30,6 +30,7 @@ export function mount(context: DeckbuilderMountContext): MountedDeckbuilder {
       deckName={readDeckName(context.pageDocument)}
       deckFormat={readDeckFormat(context.pageDocument)}
       readDeckMenu={() => readDeckMenu(context.pageDocument)}
+      onCheckForAppUpdate={context.checkForAppUpdate}
     />,
   );
   return { unmount: () => root.unmount() };

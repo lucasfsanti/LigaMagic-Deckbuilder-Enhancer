@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LigaMagic Deckbuilder Enhancer: extensão e app Android para decks na LigaMagic</title>
-  <meta name="description" content="Extensão para Chrome, Edge, Opera e Brave e app para Android, grátis, que transformam a página do seu deck na LigaMagic em um deckbuilder completo: legalidade, orçamento do Commander 500 e gráficos.">
+  <meta name="description" content="Extensão para Chrome, Edge, Firefox, Opera e Brave e app para Android, grátis, que transformam a página do seu deck na LigaMagic em um deckbuilder completo: legalidade, orçamento do Commander 500 e gráficos.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://lm-deckenhancer.lucasfsanti.dev/">
   <link rel="alternate" hreflang="pt-BR" href="https://lm-deckenhancer.lucasfsanti.dev/">
@@ -53,9 +53,9 @@
         "description": "Extensão de navegador que transforma a página de um deck na LigaMagic em um deckbuilder completo, com verificação de legalidade no formato do deck, orçamento em tempo real nos formatos com teto como o Commander 500, organização por zonas com arrastar e soltar, busca de cartas, gráficos de composição e salvamento no LigaMagic sem sair da página.",
         "applicationCategory": "BrowserApplication",
         "applicationSubCategory": "Deckbuilder de Magic: The Gathering",
-        "operatingSystem": "Google Chrome, Microsoft Edge, Opera, Opera GX, Brave",
-        "browserRequirements": "Requer um navegador baseado no Chromium: Google Chrome, Microsoft Edge, Opera, Opera GX ou Brave",
-        "softwareVersion": "0.3.0",
+        "operatingSystem": "Google Chrome, Microsoft Edge, Mozilla Firefox, Opera, Opera GX, Brave",
+        "browserRequirements": "Requer Google Chrome, Microsoft Edge, Opera, Opera GX, Brave ou Firefox 142 ou mais novo",
+        "softwareVersion": "0.3.1",
         "inLanguage": "pt-BR",
         "isAccessibleForFree": true,
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
@@ -91,7 +91,7 @@
         "description": "App Android não oficial que abre a LigaMagic com o LigaMagic Deckbuilder Enhancer já dentro: começa em Meus Decks, tem o mesmo deckbuilder da extensão e se atualiza sozinho.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Android 8.0 ou mais novo",
-        "softwareVersion": "0.3.0",
+        "softwareVersion": "0.3.1",
         "inLanguage": "pt-BR",
         "isAccessibleForFree": true,
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
@@ -153,7 +153,7 @@
           {
             "@type": "Question",
             "name": "Em quais navegadores funciona?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No Google Chrome, no Microsoft Edge, no Opera, no Opera GX e no Brave, todos instalando pela Chrome Web Store. A versão para Firefox está a caminho. No Opera, se a loja pedir, instale antes o complemento \"Install Chrome Extensions\", da própria Opera." }
+            "acceptedAnswer": { "@type": "Answer", "text": "No Google Chrome, no Microsoft Edge, no Opera, no Opera GX e no Brave, todos instalando pela Chrome Web Store, e no Firefox 142 ou mais novo, pelo Firefox Add-ons, também no Android. No Opera, se a loja pedir, instale antes o complemento \"Install Chrome Extensions\", da própria Opera." }
           }
         ]
       }
@@ -238,13 +238,6 @@
     .store-main .store-ico { color: var(--primary-strong); }
     a.store-main[href]:hover { background: #fff; transform: translateY(-3px);
       box-shadow: 0 14px 34px rgba(0,0,0,.32), 0 0 0 8px rgba(255,255,255,.25); }
-    .store-soon { cursor: not-allowed; border-style: dashed; border-color: rgba(255,255,255,.6); }
-    .store-soon .store-ico, .store-soon .store-text { opacity: .7; }
-    .store-main.store-soon { border-style: solid; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
-    .store-main.store-soon .badge { background: var(--primary-strong); color: #fff; }
-    .badge { position: absolute; top: -.7rem; right: -.6rem; background: #fff; color: var(--primary-strong);
-      font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
-      padding: .15rem .55rem; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
     @media (prefers-reduced-motion: reduce) { .store { transition: none; } a.store[href]:hover { transform: none; } }
     @media (max-width: 520px) { .stores-main, .stores-others { flex-direction: column; align-items: stretch; } .store { justify-content: flex-start; } }
     .hero .note { font-size: .9rem; opacity: .95; margin-bottom: 2.2rem; }
@@ -373,7 +366,7 @@
     <section class="hero" aria-labelledby="titulo">
       <div class="wrap">
         <h1 id="titulo">Monte e valide seus decks direto na LigaMagic</h1>
-        <p class="lead">O <strong>LigaMagic Deckbuilder Enhancer</strong> é uma extensão para Chrome, Edge, Opera e Brave e um app para Android, grátis, que transformam a página do seu deck na LigaMagic em um deckbuilder completo: legalidade no formato do deck, orçamento ao vivo no Commander 500, gráficos de curva de mana, arrastar e soltar entre zonas e "Salvar" sem sair da página.</p>
+        <p class="lead">O <strong>LigaMagic Deckbuilder Enhancer</strong> é uma extensão para Chrome, Edge, Firefox, Opera e Brave e um app para Android, grátis, que transformam a página do seu deck na LigaMagic em um deckbuilder completo: legalidade no formato do deck, orçamento ao vivo no Commander 500, gráficos de curva de mana, arrastar e soltar entre zonas e "Salvar" sem sair da página.</p>
         <div class="stores">
           <div class="stores-main">
             <a class="store store-main" data-browser="chrome" href="https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh" target="_blank" rel="noopener">
@@ -388,11 +381,9 @@
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-edge"/></svg>
               <span class="store-text"><strong>Instalar no Edge</strong><span class="vh"> (abre em nova aba)</span></span>
             </a>
-            <!-- Firefox: quando a extensão for publicada no AMO, troque data-href por href, acrescente target="_blank" rel="noopener" e tire role, aria-disabled e a classe store-soon. -->
-            <a class="store store-soon" data-browser="firefox" role="link" data-href="https://addons.mozilla.org/pt-BR/firefox/addon/ligamagic-deckbuilder-enhancer/" aria-disabled="true">
+            <a class="store" data-browser="firefox" href="https://addons.mozilla.org/pt-BR/firefox/addon/ligamagic-deckbuilder-enhancer/" target="_blank" rel="noopener">
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-firefox"/></svg>
-              <span class="store-text"><strong>Instalar no Firefox</strong></span>
-              <span class="badge">Em breve</span>
+              <span class="store-text"><strong>Instalar no Firefox</strong><span class="vh"> (abre em nova aba)</span></span>
             </a>
             <a class="store" data-browser="opera" href="https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh" target="_blank" rel="noopener">
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-opera"/></svg>
@@ -640,7 +631,7 @@
         </details>
         <details>
           <summary>Em quais navegadores funciona?</summary>
-          <p>No Google Chrome, no Microsoft Edge, no Opera, no Opera GX e no Brave, todos instalando pela Chrome Web Store. A versão para Firefox está a caminho. No Opera, se a loja pedir, instale antes o complemento "Install Chrome Extensions", da própria Opera.</p>
+          <p>No Google Chrome, no Microsoft Edge, no Opera, no Opera GX e no Brave, todos instalando pela Chrome Web Store, e no Firefox 142 ou mais novo, pelo Firefox Add-ons, também no Android. No Opera, se a loja pedir, instale antes o complemento "Install Chrome Extensions", da própria Opera.</p>
         </details>
       </div>
     </section>
@@ -662,11 +653,9 @@
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-edge"/></svg>
               <span class="store-text"><strong>Instalar no Edge</strong><span class="vh"> (abre em nova aba)</span></span>
             </a>
-            <!-- Firefox: quando a extensão for publicada no AMO, troque data-href por href, acrescente target="_blank" rel="noopener" e tire role, aria-disabled e a classe store-soon. -->
-            <a class="store store-soon" data-browser="firefox" role="link" data-href="https://addons.mozilla.org/pt-BR/firefox/addon/ligamagic-deckbuilder-enhancer/" aria-disabled="true">
+            <a class="store" data-browser="firefox" href="https://addons.mozilla.org/pt-BR/firefox/addon/ligamagic-deckbuilder-enhancer/" target="_blank" rel="noopener">
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-firefox"/></svg>
-              <span class="store-text"><strong>Instalar no Firefox</strong></span>
-              <span class="badge">Em breve</span>
+              <span class="store-text"><strong>Instalar no Firefox</strong><span class="vh"> (abre em nova aba)</span></span>
             </a>
             <a class="store" data-browser="opera" href="https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh" target="_blank" rel="noopener">
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-opera"/></svg>

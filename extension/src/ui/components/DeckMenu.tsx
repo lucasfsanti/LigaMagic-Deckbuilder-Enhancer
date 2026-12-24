@@ -4,6 +4,8 @@ import type { DeckMenuEntry } from "../../lib/ligamagic/deck-header";
 export interface DeckMenuProps {
   /** Reads LigaMagic's own deck menu; called each time the menu opens. */
   readEntries: () => DeckMenuEntry[];
+  /** In the Android app: adds "Procurar atualização" after LigaMagic's entries. */
+  onCheckForAppUpdate?: () => void;
 }
 
 function MenuIcon() {
@@ -22,7 +24,7 @@ function MenuIcon() {
  * menu element, so it does exactly what it does on LigaMagic's page:
  * navigating, opening LigaMagic's dialogs, or changing the page.
  */
-export function DeckMenu({ readEntries }: DeckMenuProps) {
+export function DeckMenu({ readEntries, onCheckForAppUpdate }: DeckMenuProps) {
   const [entries, setEntries] = useState<DeckMenuEntry[] | undefined>();
   const [openSub, setOpenSub] = useState<string | undefined>();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -131,6 +133,19 @@ export function DeckMenu({ readEntries }: DeckMenuProps) {
                 {entry.label}
               </button>
             ),
+          )}
+          {onCheckForAppUpdate && (
+            <button
+              type="button"
+              role="menuitem"
+              className="lmde-deck-menu__item lmde-deck-menu__item--app"
+              onClick={() => {
+                close();
+                onCheckForAppUpdate();
+              }}
+            >
+              Procurar atualização
+            </button>
           )}
         </div>
       )}

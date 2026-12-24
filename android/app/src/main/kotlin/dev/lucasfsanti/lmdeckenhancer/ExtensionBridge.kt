@@ -21,10 +21,11 @@ import org.json.JSONObject
  * (assets/lmde.js, built by `npm run build:android` in extension/) goes into
  * every LigaMagic document at document start, as a content script would; a
  * web message listener named `lmdeNative`, reachable only from LigaMagic's
- * origins, answers the script's storage and Scryfall requests. See
+ * origins, answers the script's storage and Scryfall requests, and its "look
+ * for an update" ([onCheckForUpdate], on the main thread). See
  * extension/src/android/ for the page side.
  */
-class ExtensionBridge(context: Context, versionName: String) {
+class ExtensionBridge(context: Context, versionName: String, private val onCheckForUpdate: () -> Unit) {
     private val storage = ExtensionStorage(context)
     private val scryfall = ScryfallProxy("LigaMagicDeckbuilderEnhancer-Android/$versionName")
     private val script: String = context.assets.open(SCRIPT_ASSET).bufferedReader().use { it.readText() } +
@@ -63,6 +64,7 @@ class ExtensionBridge(context: Context, versionName: String) {
     }
 
     fun close() {
+        mainHandler.removeCallbacksAndMessages(null)
         documentStartScript?.remove()
         documentStartScript = null
         storageExecutor.shutdown()
@@ -130,6 +132,10 @@ class ExtensionBridge(context: Context, versionName: String) {
                 null
             }
             "fetch" -> scryfall.fetch(request)
+            "app.checkForUpdate" -> {
+                mainHandler.post(onCheckForUpdate)
+                null
+            }
             else -> throw IllegalArgumentException("Unknown request: $op")
         }
     }

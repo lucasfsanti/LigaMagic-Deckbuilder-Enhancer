@@ -12,7 +12,7 @@ import { handleRequest } from "../background/service-worker";
 import { ChromeLocalStore } from "../lib/scryfall/cache";
 import type { DeckbuilderUiModule } from "../content/deckbuilder-contract";
 import { isLigaMagicHost } from "../content/page-detection";
-import { setMessageHandler } from "./chrome-shim";
+import { appUpdateCheck, setMessageHandler } from "./chrome-shim";
 
 const STARTED_MARKER = "__ligamagicDeckbuilderEnhancer";
 
@@ -39,7 +39,7 @@ export function startInPage(win: Window): Promise<RunningContentScript | undefin
       doc,
       store: new ChromeLocalStore(),
       sessionStorage: tabStorage(win),
-      loadUi: () => import("../deckbuilder/ui-entry") as Promise<DeckbuilderUiModule>,
+      loadUi,
     });
 
   if (doc.readyState === "loading") {
@@ -48,6 +48,12 @@ export function startInPage(win: Window): Promise<RunningContentScript | undefin
     });
   }
   return Promise.resolve(start());
+}
+
+/** The deckbuilder UI, with what only the app can do. */
+async function loadUi(): Promise<DeckbuilderUiModule> {
+  const ui: DeckbuilderUiModule = await import("../deckbuilder/ui-entry");
+  return { mount: (context) => ui.mount({ ...context, checkForAppUpdate: appUpdateCheck() }) };
 }
 
 /** The tab's sessionStorage, or nothing where the document may not use it. */

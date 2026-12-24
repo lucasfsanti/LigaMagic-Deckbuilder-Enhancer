@@ -195,7 +195,7 @@ alterações continuam lá. Para exportar, use
 
 ## 📦 Instalação
 
-**Pela loja (recomendado, atualiza sozinha):** instale pela [Chrome Web Store](https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh), que serve o Chrome, o Edge, o Opera, o Opera GX e o Brave. No Edge, se a loja pedir, clique em "Permitir extensões de outras lojas"; no Opera, instale antes o complemento "Install Chrome Extensions", da própria Opera. A versão do Firefox está em revisão no Firefox Add-ons.
+**Pela loja (recomendado, atualiza sozinha):** instale pela [Chrome Web Store](https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh), que serve o Chrome, o Edge, o Opera, o Opera GX e o Brave. No Edge, se a loja pedir, clique em "Permitir extensões de outras lojas"; no Opera, instale antes o complemento "Install Chrome Extensions", da própria Opera. No Firefox (142+), instale pelo [Firefox Add-ons](https://addons.mozilla.org/pt-BR/firefox/addon/ligamagic-deckbuilder-enhancer/).
 
 **Pelo GitHub, sem a loja:** cada versão é publicada em [Releases](https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest). Se já tiver a versão da loja, desinstale-a antes.
 

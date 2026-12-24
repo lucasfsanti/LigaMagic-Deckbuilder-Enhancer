@@ -8,7 +8,8 @@
 // browser on a live, public LigaMagic deck page (LigaMagic's Cloudflare blocks
 // automated browsers), without the signed-in account's name. 3-menu.jpg comes
 // from the offline demo instead, by app-shots.mjs. To refresh one, replace its
-// file in store/raw/, keeping the size, and update the caption and cover below.
+// file in store/raw/, keeping the size, and update the caption and cover in
+// lib/store-screenshots.mjs.
 //
 //   npm install --no-save playwright
 //   node scripts/store-assets.mjs
@@ -19,6 +20,7 @@ import { chromium } from "playwright";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SCREENSHOTS } from "./lib/store-screenshots.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const storeDir = path.join(root, "store");
@@ -29,17 +31,6 @@ const browser = await chromium.launch(channel === "chromium" ? {} : { channel })
 
 const FONT = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=block">`;
 
-/**
- * Captures in store/raw/ (2000×932) and their captions. `cover` is a box, in
- * raw-capture pixels, painted white over leftovers of the page scrolled under
- * the deck's bar.
- */
-const SCREENSHOTS = [
-  { raw: "1-lista.webp", caption: "Interface mais prática, com validação em tempo real" },
-  { raw: "2-visual.webp", caption: "Veja o deck em lista ou com a arte das cartas" },
-  { raw: "3-menu.jpg", caption: "Mova, ajuste e consulte cartas com um clique" },
-  { raw: "4-cor.webp", caption: "Agrupe e ordene as cartas do jeito que preferir", cover: [0, 0, 2000, 6] },
-];
 const RAW_WIDTH = 2000;
 const RAW_HEIGHT = 932;
 const SHOT_WIDTH = 1200;

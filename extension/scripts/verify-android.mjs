@@ -57,6 +57,8 @@ async function answer(request) {
   switch (request.op) {
     case "storage.get":
       return Object.fromEntries(request.keys.map((key) => [key, area.get(key) ?? null]));
+    case "app.checkForUpdate":
+      return null;
     case "storage.set":
       for (const [key, value] of Object.entries(request.items)) area.set(key, value);
       return null;
@@ -191,6 +193,26 @@ try {
     HOST_ID,
   );
   report.check('"Exibição" closes on Escape', menuClosed);
+
+  // "☰" ends with the app's own entry, which asks the app to look for an update.
+  const updateItem = await page.evaluate((hostId) => {
+    const root = document.getElementById(hostId).shadowRoot;
+    root.querySelector(".lmde-deck-menu__button").click();
+    return new Promise((resolve) =>
+      requestAnimationFrame(() => {
+        const item = [...root.querySelectorAll(".lmde-deck-menu [role='menuitem']")].at(-1);
+        const box = item?.getBoundingClientRect();
+        item?.click();
+        resolve({ label: item?.textContent, insideScreen: Boolean(box && box.right <= window.innerWidth && box.bottom <= window.innerHeight) });
+      }),
+    );
+  }, HOST_ID);
+  await page.waitForTimeout(200);
+  report.check(
+    '"Procurar atualização" in the deck menu asks the app',
+    updateItem.label === "Procurar atualização" && updateItem.insideScreen && requests.some((r) => r.op === "app.checkForUpdate"),
+    updateItem.label,
+  );
 
   // LigaMagic's hidden editor (and any frame) stays without the deckbuilder.
   const requestsBeforeFrame = requests.length;

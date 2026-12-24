@@ -1,0 +1,38 @@
+# Troca as capturas da listagem no Firefox Add-ons pelas de extension/store/
+# (screenshot-1.png a screenshot-4.png), com as legendas.
+#
+# Roda sozinho quando elas mudam na main, e à mão em Actions → Firefox
+# (capturas) → Run workflow. Usa as credenciais do envio ao AMO (AMO_API_KEY e
+# AMO_API_SECRET). A Chrome Web Store não tem API para as imagens da listagem:
+# lá a troca é feita à mão, no painel.
+name: Firefox (capturas)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "extension/store/screenshot-*.png"
+      - "extension/scripts/lib/store-screenshots.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firefox-capturas
+  cancel-in-progress: false
+
+jobs:
+  capturas:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: lojas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node extension/scripts/amo-screenshots.mjs
+        env:
+          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}

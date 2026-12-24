@@ -14,6 +14,10 @@
     <string name="diagnostics_cancel">Cancelar</string>
     <string name="diagnostics_working">Gerando o diagnóstico…</string>
     <string name="diagnostics_share_title">Compartilhar diagnóstico</string>
+    <string name="update_checking">Procurando atualização…</string>
+    <string name="update_none">Você já tem a versão mais recente (%1$s).</string>
+    <string name="update_check_failed">Não foi possível procurar a atualização. Confira a conexão e tente de novo daqui a pouco.</string>
+    <string name="update_debug_build">Este é o app de teste (DEV), que não procura atualizações.</string>
     <string name="update_title">Nova versão disponível</string>
     <string name="update_message">A versão %1$s do Deckbuilder Enhancer está pronta para instalar (a sua é a %2$s). O app fecha durante a instalação: se o deck tiver alterações, salve antes. Depois é só abrir o app de novo.</string>
     <string name="update_install">Instalar</string>

@@ -21,7 +21,9 @@ export type NativeRequest =
       method: string;
       headers: Record<string, string>;
       body?: string;
-    };
+    }
+  /** Look for a new version of the app; the app tells the user what it finds. */
+  | { op: "app.checkForUpdate" };
 
 export type StorageAreaName = "local" | "session";
 

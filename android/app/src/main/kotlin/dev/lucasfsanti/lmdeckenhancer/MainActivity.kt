@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, backToPreviousPage)
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
-        bridge = ExtensionBridge(this, BuildConfig.VERSION_NAME)
+        bridge = ExtensionBridge(this, BuildConfig.VERSION_NAME) { updater.checkForUser() }
         configure(webView)
         bridge.install(webView)
         if (BuildConfig.DEBUG) setUpDiagnostics()
@@ -110,10 +110,14 @@ class MainActivity : ComponentActivity() {
         if (isChangingConfigurations) webView.saveState(outState)
     }
 
+    override fun onStart() {
+        super.onStart()
+        updater.checkOnOpen()
+    }
+
     override fun onResume() {
         super.onResume()
         webView.onResume()
-        updater.checkIfDue()
     }
 
     override fun onPause() {
