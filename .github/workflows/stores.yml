@@ -1,9 +1,9 @@
 # Envia uma versão publicada no GitHub Releases às lojas, para revisão:
 # Chrome Web Store, Microsoft Edge Add-ons e Firefox Add-ons (AMO).
 #
-# Roda sozinho depois do workflow Release. Também roda quando uma release é
-# publicada pela interface do GitHub (um rascunho, por exemplo) e pode ser
-# rodado à mão em Actions → Lojas → Run workflow, para reenviar uma versão.
+# O workflow Release chama este workflow depois de anexar os pacotes à release.
+# Também pode ser rodado à mão em Actions → Lojas → Run workflow, para reenviar
+# uma versão.
 #
 # Cada loja é um job separado: se uma falhar, as outras seguem. A loja que
 # ainda não tem as credenciais cadastradas é pulada. As credenciais ficam em
@@ -13,6 +13,10 @@
 # Os jobs usam o ambiente "lojas": para aprovar cada envio antes de ele sair,
 # adicione você mesmo como revisor obrigatório em Settings → Environments →
 # lojas.
+#
+# O envio ao Edge está desligado até a extensão ter a autorização para publicar
+# lá. Para ligá-lo, crie a variável EDGE_HABILITADO com o valor "true" em
+# Settings → Secrets and variables → Actions → Variables.
 name: Lojas
 
 on:
@@ -21,8 +25,6 @@ on:
       tag:
         type: string
         required: true
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -39,11 +41,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: stores-${{ inputs.tag || github.event.release.tag_name }}
+  group: stores-${{ inputs.tag }}
   cancel-in-progress: false
 
 env:
-  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+  TAG: ${{ inputs.tag }}
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -72,7 +74,7 @@ jobs:
           node scripts/publish-store.mjs chrome "$RUNNER_TEMP"/*-chromium.zip
 
   edge:
-    if: ${{ !inputs.stores || inputs.stores == 'todas' || inputs.stores == 'edge' }}
+    if: ${{ vars.EDGE_HABILITADO == 'true' && (!inputs.stores || inputs.stores == 'todas' || inputs.stores == 'edge') }}
     runs-on: ubuntu-latest
     environment: lojas
     env:

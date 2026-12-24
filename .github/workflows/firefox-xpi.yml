@@ -8,11 +8,9 @@
 # credenciais do envio ao AMO (AMO_API_KEY e AMO_API_SECRET; passo a passo em
 # extension/README.md). Sem elas, a release segue sem XPI.
 #
-# O workflow Release chama este workflow logo depois de criar a release (a
-# release criada com o GITHUB_TOKEN não dispara o evento "release"). O evento
-# vale para a release publicada pela interface do GitHub (um rascunho, por
-# exemplo). Também pode ser rodado à mão com a tag, para uma release que ficou
-# sem XPI; o AMO assina cada versão uma vez só.
+# O workflow Release chama este workflow quando uma release é publicada. Também
+# pode ser rodado à mão com a tag, para uma release que ficou sem XPI; o AMO
+# assina cada versão uma vez só.
 name: Firefox (XPI)
 
 on:
@@ -21,8 +19,6 @@ on:
       tag:
         type: string
         required: true
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -34,14 +30,14 @@ permissions:
   contents: write
 
 concurrency:
-  group: firefox-xpi-${{ inputs.tag || github.event.release.tag_name }}
+  group: firefox-xpi-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
   xpi:
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      TAG: ${{ inputs.tag }}
       AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
       AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
       GH_TOKEN: ${{ github.token }}

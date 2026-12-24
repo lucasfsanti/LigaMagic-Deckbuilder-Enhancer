@@ -11,11 +11,9 @@
 # elas, a release segue sem APK. É esse APK que o app instalado baixa para se
 # atualizar (android/app/src/main/kotlin/.../AppUpdater.kt).
 #
-# O workflow Release chama este workflow (workflow_call) logo depois de criar
-# a release: a release que ele cria com o GITHUB_TOKEN não dispara o evento
-# "release" nos outros workflows. O evento vale para a release publicada pela
-# interface do GitHub (um rascunho, por exemplo). Para anexar o APK a uma
-# release que ficou sem ele, rode este workflow à mão com a tag.
+# O workflow Release chama este workflow (workflow_call) quando uma release é
+# publicada. Para anexar o APK a uma release que ficou sem ele, rode este
+# workflow à mão com a tag.
 name: Android
 
 on:
@@ -34,8 +32,6 @@ on:
       - "android/**"
       - "extension/**"
       - ".github/workflows/android.yml"
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -49,8 +45,8 @@ permissions:
 # Os builds de uma release nunca são cancelados; os de uma branch, sim, por um
 # push mais novo.
 concurrency:
-  group: android-${{ inputs.tag || github.event.release.tag_name || github.ref }}
-  cancel-in-progress: ${{ !(inputs.tag || github.event.release.tag_name) }}
+  group: android-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ !inputs.tag }}
 
 jobs:
   apk:
@@ -58,11 +54,11 @@ jobs:
     env:
       HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       # A tag da release que recebe o APK; vazia nos builds de debug.
-      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.event.release.tag_name || github.ref }}
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v4
         with:

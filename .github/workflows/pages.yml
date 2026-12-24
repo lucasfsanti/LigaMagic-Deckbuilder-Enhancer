@@ -5,11 +5,9 @@
 # Com "Deploy from a branch", o GitHub publica docs/ a cada push na main,
 # sem passar por aqui.
 #
-# O workflow Release chama este workflow depois de criar a release e anexar o
-# APK (a release criada com o GITHUB_TOKEN não dispara o evento "release"). O
-# evento vale para a release publicada pela interface do GitHub (um rascunho,
-# por exemplo). Para corrigir o site entre versões, rode à mão na branch main:
-# sem ref, vai o docs/ da main.
+# O workflow Release chama este workflow depois de anexar o APK à release. Para
+# corrigir o site entre versões, rode à mão na branch main: sem ref, vai o
+# docs/ da main.
 name: Site
 
 on:
@@ -18,8 +16,6 @@ on:
       ref:
         type: string
         required: true
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       ref:
@@ -31,17 +27,18 @@ permissions:
   contents: read
 
 jobs:
-  # O ambiente github-pages só aceita publicações da main, e o evento "release"
-  # roda na tag: aqui ele só dispara este mesmo workflow na main.
+  # O ambiente github-pages só aceita publicações da main, e o Release de uma
+  # release publicada pela interface do GitHub roda na tag: nesse caso, este
+  # job só dispara este mesmo workflow na main.
   release-publicada:
-    if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+    if: ${{ github.event_name == 'release' }}
     runs-on: ubuntu-latest
     permissions:
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ inputs.ref }}
     steps:
       - run: gh workflow run pages.yml --ref main -f "ref=$TAG"
 

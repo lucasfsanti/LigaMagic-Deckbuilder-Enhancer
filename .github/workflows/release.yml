@@ -1,15 +1,28 @@
-# Publica uma nova versão no GitHub Releases.
+# Publica uma versão: a release no GitHub, com os pacotes, e em seguida o APK
+# do app, o XPI do Firefox, o envio às lojas e o site.
 #
-# Rode pela aba Actions → Release → Run workflow, na branch main. A versão
-# publicada é a de extension/package.json na main (suba-a antes, num PR,
-# junto com public/manifest.json). O workflow cria a tag vX.Y.Z, roda o
-# typecheck e os testes, gera os pacotes e cria a release com eles. Depois,
-# o workflow Lojas (stores.yml) envia a versão às lojas, a menos que a
-# release seja um rascunho: aí o envio acontece quando você a publicar. O site
-# (pages.yml) também só é publicado aqui, com o docs/ da versão.
+# Roda sozinho em dois casos:
+# - um merge na main que sobe a versão de extension/package.json (junto com
+#   public/manifest.json): cria a tag vX.Y.Z e a release. Um merge que não sobe
+#   a versão não publica nada;
+# - uma release publicada pela interface do GitHub (uma nova, ou um rascunho):
+#   gera os pacotes que faltam e os anexa a ela. A tag tem de ser a da versão
+#   do código, por exemplo v0.3.0.
+#
+# Também pode ser rodado à mão, na main, em Actions → Release → Run workflow.
+# Marcado como rascunho, o resto só acontece quando você publicar a release.
+#
+# Os outros workflows são chamados daqui, em ordem: a release criada com o
+# GITHUB_TOKEN não dispara o evento "release", e as lojas precisam dos pacotes.
 name: Release
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "extension/package.json"
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       draft:
@@ -21,22 +34,20 @@ permissions:
   contents: write
 
 concurrency:
-  group: release
+  group: release-${{ github.event_name == 'release' && github.ref || 'main' }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  versao:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
-    defaults:
-      run:
-        working-directory: extension
+      publicar: ${{ steps.version.outputs.publicar }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Conferir a branch
-        working-directory: .
+        if: github.event_name == 'workflow_dispatch'
         run: |
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::Rode o workflow na branch main (foi em $GITHUB_REF_NAME)."
@@ -47,6 +58,9 @@ jobs:
 
       - name: Ler a versão
         id: version
+        working-directory: extension
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           version=$(node -p "require('./package.json').version")
           manifest=$(node -p "require('./public/manifest.json').version")
@@ -54,13 +68,35 @@ jobs:
             echo "::error::package.json ($version) e public/manifest.json ($manifest) têm versões diferentes."
             exit 1
           fi
-          if gh release view "v$version" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
-            echo "::error::A versão $version já foi publicada. Suba a versão em package.json e public/manifest.json num PR e rode de novo."
-            exit 1
+          publicar=true
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            if [ "$RELEASE_TAG" != "v$version" ]; then
+              echo "::error::A release é $RELEASE_TAG, mas o código dela está na versão $version. A tag tem de ser v$version."
+              exit 1
+            fi
+          elif gh release view "v$version" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::A versão $version já foi publicada. Suba a versão em package.json e public/manifest.json num PR."
+              exit 1
+            fi
+            echo "::notice::A versão $version já foi publicada; nada a fazer."
+            publicar=false
           fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          echo "Publicando a versão $version"
+          echo "publicar=$publicar" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: versao
+    if: ${{ needs.versao.outputs.publicar == 'true' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.versao.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
@@ -74,57 +110,70 @@ jobs:
       - run: npm run package
 
       - name: Criar a release
+        if: github.event_name != 'release'
+        env:
+          DRAFT: ${{ inputs.draft }}
         run: |
-          sed "s/{{VERSION}}/$VERSION/g" ../.github/release-notes.md > "$RUNNER_TEMP/notes.md"
+          sed "s/{{VERSION}}/${TAG#v}/g" ../.github/release-notes.md > "$RUNNER_TEMP/notes.md"
           draft=""
-          if [ "${{ inputs.draft }}" = "true" ]; then draft="--draft"; fi
-          gh release create "v$VERSION" release/*.zip \
-            --target "$GITHUB_SHA" --title "v$VERSION" \
+          if [ "$DRAFT" = "true" ]; then draft="--draft"; fi
+          gh release create "$TAG" release/*.zip \
+            --target "$GITHUB_SHA" --title "$TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" --generate-notes $draft
+
+      # Um rascunho criado por este workflow já tem os pacotes.
+      - name: Anexar os pacotes que faltam
+        if: github.event_name == 'release'
+        run: |
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for file in release/*.zip; do
+            if ! grep -qxF "$(basename "$file")" <<<"$assets"; then
+              gh release upload "$TAG" "$file"
+            fi
+          done
 
       - name: Resumo
         run: |
           {
-            echo "### v$VERSION publicada"
+            echo "### $TAG"
             echo
-            echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+            echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
             echo
-            echo "Em seguida: o envio às lojas (workflow Lojas), o APK do app Android (workflow Android), o XPI do Firefox (workflow Firefox (XPI)) e o site (workflow Site)."
+            echo "Em seguida (num rascunho, quando ele for publicado): o APK do app Android, o XPI do Firefox, o envio às lojas e o site."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # O APK assinado do app Android, anexado à release. Num rascunho, ele é gerado
-  # quando a release for publicada (pelo evento "release" do workflow Android).
+  # O APK assinado do app Android, anexado à release.
   android:
-    needs: release
+    needs: [versao, release]
     if: ${{ !inputs.draft }}
     uses: ./.github/workflows/android.yml
     with:
-      tag: ${{ needs.release.outputs.tag }}
+      tag: ${{ needs.versao.outputs.tag }}
     secrets: inherit
 
   # O XPI do Firefox assinado pela Mozilla, que se atualiza sozinho pelas
-  # releases. Num rascunho, ele é gerado quando a release for publicada.
+  # releases.
   firefox-xpi:
-    needs: release
+    needs: [versao, release]
     if: ${{ !inputs.draft }}
     uses: ./.github/workflows/firefox-xpi.yml
     with:
-      tag: ${{ needs.release.outputs.tag }}
+      tag: ${{ needs.versao.outputs.tag }}
     secrets: inherit
 
+  # Uma pré-release não vai para as lojas nem muda o site.
   stores:
-    needs: release
-    if: ${{ !inputs.draft }}
+    needs: [versao, release]
+    if: ${{ !inputs.draft && !github.event.release.prerelease }}
     uses: ./.github/workflows/stores.yml
     with:
-      tag: ${{ needs.release.outputs.tag }}
+      tag: ${{ needs.versao.outputs.tag }}
     secrets: inherit
 
-  # O site, depois do APK, para onde o botão de download dele leva. Num
-  # rascunho, ele é publicado quando a release for publicada.
+  # O site, depois do APK, para onde o botão de download dele leva.
   site:
-    needs: [release, android]
-    if: ${{ !inputs.draft }}
+    needs: [versao, release, android]
+    if: ${{ !inputs.draft && !github.event.release.prerelease }}
     permissions:
       actions: write
       contents: read
@@ -132,4 +181,4 @@ jobs:
       id-token: write
     uses: ./.github/workflows/pages.yml
     with:
-      ref: ${{ needs.release.outputs.tag }}
+      ref: ${{ needs.versao.outputs.tag }}
