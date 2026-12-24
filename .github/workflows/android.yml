@@ -108,14 +108,22 @@ jobs:
         run: |
           name="ligamagic-deckbuilder-enhancer-v$(node -p "require('./extension/package.json').version")-debug"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "apk=$RUNNER_TEMP/$name.apk" >> "$GITHUB_OUTPUT"
 
-      # Sem .zip: o artefato é o próprio APK, com o nome do arquivo.
+      # Dois artefatos: o próprio APK, com o nome do arquivo, e ele num .zip.
       - uses: actions/upload-artifact@v7
         if: env.TAG == ''
         with:
           path: ${{ steps.debug.outputs.apk }}
           archive: false
+
+      - uses: actions/upload-artifact@v7
+        if: env.TAG == ''
+        with:
+          name: ${{ steps.debug.outputs.name }}
+          path: ${{ steps.debug.outputs.apk }}
+          if-no-files-found: error
           if-no-files-found: error
 
       - name: APK de release assinado
