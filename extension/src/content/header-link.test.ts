@@ -16,7 +16,7 @@ describe("createHeaderLink", () => {
     const before = header.innerHTML;
     const link = createHeaderLink(document, FORUM)!;
 
-    const anchor = link.host.shadowRoot!.querySelector("a")!;
+    const anchor = link.host.shadowRoot!.querySelector<HTMLAnchorElement>(".decks")!;
     expect(header.lastElementChild).toBe(link.host);
     expect(anchor.href).toBe(MY_DECKS_URL);
     expect(anchor.textContent).toBe("Meus Decks");
@@ -27,10 +27,27 @@ describe("createHeaderLink", () => {
     expect(header.innerHTML).toBe(before);
   });
 
+  it("puts the L symbol in the wordmark's place, with the wordmark's own link, and gives it back", () => {
+    vi.stubGlobal("innerWidth", 1600);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const b = this.id === "main-header" ? [0, 1600, 0, 100] : [300, 400, 10, 42];
+      return { left: b[0], right: b[1], top: b[2], bottom: b[3], width: b[1]! - b[0]!, height: b[3]! - b[2]! } as DOMRect;
+    });
+    document.body.innerHTML =
+      '<header id="main-header"><div class="l-header-logo"><a href="https://www.ligamagic.com.br/?view=home"><img></a></div></header>';
+    const logo = document.querySelector(".l-header-logo")!;
+    const link = createHeaderLink(document, FORUM)!;
+    expect(link.host.dataset.placement).toBe("logo");
+    expect(link.host.shadowRoot!.querySelector<HTMLAnchorElement>(".home")!.href).toBe("https://www.ligamagic.com.br/?view=home");
+    expect(getComputedStyle(logo).visibility).toBe("hidden");
+    link.destroy();
+    expect(getComputedStyle(logo).visibility).toBe("visible");
+  });
+
   it("marks the link on the deck list itself", () => {
     document.body.innerHTML = '<header id="main-header"></header>';
     const link = createHeaderLink(document, new URL(MY_DECKS_URL))!;
-    expect(link.host.shadowRoot!.querySelector("a")!.getAttribute("aria-current")).toBe("page");
+    expect(link.host.shadowRoot!.querySelector(".decks")!.getAttribute("aria-current")).toBe("page");
   });
 
   it("does nothing on a page without LigaMagic's header", () => {
@@ -87,33 +104,24 @@ describe("isMyDecksPage", () => {
 });
 
 describe("placeLink", () => {
-  const size = { width: 28, height: 32 };
+  const size = { width: 118, height: 32 };
   const box = (left: number, right: number, top = 12, bottom = 44) => ({ left, right, top, bottom });
   const header = (width: number) => box(0, width, 0, 100);
-  const logo = box(300, 400);
-  const search = box(470, 930);
 
-  it("goes left of the rightmost icon with room, in line with it", () => {
-    // Account, bell, messages and cart, as LigaMagic lays them out.
-    const icons = [box(1009, 1031, 14, 36), box(1147, 1161, 18, 34), box(1173, 1192, 19, 33), box(1215, 1234, 18, 34)];
-    expect(placeLink(header(1568), logo, [search, ...icons], size)).toEqual({ kind: "icon", left: 1113, top: 10 });
+  it("takes the wordmark's place, before the search box", () => {
+    expect(placeLink(header(1568), box(317, 389, 9, 39), [box(470, 930)], size)).toEqual({ kind: "logo", left: 317, top: 8 });
   });
 
-  it("goes on to the next icon when something else is there", () => {
-    const controls = [search, box(1009, 1031), box(1036, 1144), box(1147, 1161)];
-    expect(placeLink(header(1568), logo, controls, size)).toMatchObject({ left: 975 });
-  });
-
-  it("goes beside the logo when the icons have no room", () => {
-    expect(placeLink(header(412), box(50, 150), [box(8, 40), box(200, 380), box(382, 404)], size)).toMatchObject({ left: 156 });
+  it("starts a little before it where the links wouldn't fit", () => {
+    expect(placeLink(header(412), box(150, 240), [box(8, 40), box(260, 404)], size)).toMatchObject({ left: 136 });
   });
 
   it("ignores controls on another line of the header", () => {
-    expect(placeLink(header(412), box(50, 150), [box(0, 412, 60, 90), box(200, 230, 60, 90)], size)).toMatchObject({ left: 156 });
+    expect(placeLink(header(412), box(50, 150), [box(0, 412, 60, 90)], size)).toMatchObject({ left: 50 });
   });
 
-  it("takes a row of its own with no room, or no logo", () => {
-    expect(placeLink(header(320), box(50, 150), [box(8, 40), box(170, 310)], size)).toEqual({ kind: "row" });
+  it("takes a row of its own with no room, or no wordmark", () => {
+    expect(placeLink(header(320), box(50, 150), [box(8, 40), box(160, 310)], size)).toEqual({ kind: "row" });
     expect(placeLink(header(320), undefined, [], size)).toEqual({ kind: "row" });
   });
 });

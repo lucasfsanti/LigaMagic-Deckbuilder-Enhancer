@@ -3,8 +3,8 @@
  *
  * - LigaMagic's header (`#main-header`: logo, search, account, notifications,
  *   messages, cart and the main menu) stays on screen, so every link and
- *   control keeps its original behavior. The one thing the extension adds to
- *   it is the "Meus Decks" link (header-link.ts), which touches none of them.
+ *   control keeps its original behavior. The extension changes one
+ *   spot of it: the logo, for its symbol and "Meus Decks" (header-link.ts).
  * - The page's content (`body > main`) is hidden in place, never removed, so
  *   LigaMagic's scripts keep working and "Ver página original" shows it again
  *   as it was. It keeps its width while hidden, so charts LigaMagic draws

@@ -1,46 +1,51 @@
 /**
  * "Meus Decks" in LigaMagic's header (`#main-header`), on every LigaMagic
- * page: the way back to the user's deck list. A plain link, so opening it in
- * a new tab and the leave-page confirmation of an unsaved deck work as usual;
- * logged out, LigaMagic answers it as it answers its own deck-list links.
+ * page: the way back to the user's deck list. LigaMagic's wordmark gives way
+ * to its "L" symbol alone, still the link to the home page, and "Meus Decks"
+ * sits beside it, in the space that frees. Both are plain links, so opening
+ * them in a new tab and the leave-page confirmation of an unsaved deck work
+ * as usual.
  *
  * It must never cover or push LigaMagic's own controls, and the header's
- * layout changes with the screen, so the place is measured: an icon like
- * LigaMagic's own (account, notifications, messages, cart), beside them or,
- * with no room there, beside the logo; else a row at the end of the header.
+ * layout changes with the screen, so the place is measured. Where the two
+ * don't fit, the wordmark stays and the link takes a row at the end of the
+ * header.
  *
  * On large screens the main menu gets it too, right after its "Decks".
  */
 
 export const HEADER_LINK_HOST_ID = "lmde-my-decks";
 export const MY_DECKS_URL = "https://www.ligamagic.com.br/?view=dks/decks&myown=1";
+const HOME_URL = "https://www.ligamagic.com.br/";
 
-/** Between the link and the header's controls. */
+/** Between the links and the header's controls. */
 const GAP = 6;
-/** The largest a control can be to count as one of the header's icons. */
-const ICON_MAX_SIZE = 48;
+/** How far left of the wordmark's place the links may start, to fit a small screen. */
+const MAX_SHIFT = 60;
+
+// The wordmark is hidden in place, so the header keeps its layout.
+const HIDDEN_LOGO_ATTRIBUTE = "data-lmde-logo-hidden";
+const PAGE_STYLE_ID = "lmde-header-link-style";
+const PAGE_CSS = `[${HIDDEN_LOGO_ATTRIBUTE}], [${HIDDEN_LOGO_ATTRIBUTE}] * { visibility: hidden !important; }`;
 
 // Free: absolute with no offsets, so it takes no space and starts from the
 // same spot whichever ancestor is positioned (page-chrome.ts positions the
-// header while the deckbuilder shows). The link moves by `transform`.
-// Styles sit in the shadow root, so LigaMagic's page is not restyled.
+// header while the deckbuilder shows). The links move by `transform`.
 const LINK_CSS = `
 :host { all: initial; display: block; position: absolute; width: 0; height: 0; }
 :host([data-placement="row"]) { position: static; width: auto; height: auto; background: #f05400; }
-a {
-  display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: 32px; padding: 0 4px;
-  font: 600 13px/1 "Open Sans", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  color: #ffffff; white-space: nowrap; text-decoration: none;
-}
-a:hover { opacity: 0.8; }
-a:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
-a[aria-current] { box-shadow: inset 0 -2px #ffffff; }
-svg { flex: none; }
-:host([data-placement="icon"]) span { display: none; }
-:host([data-placement="row"]) a { display: flex; justify-content: center; }
+nav { display: inline-flex; align-items: center; gap: 10px; height: 32px; }
+a { color: #ffffff; text-decoration: none; cursor: pointer; }
+a:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.home, svg { display: block; flex: none; }
+.decks { font: 600 14px/20px "Open Sans", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; white-space: nowrap; }
+.decks:hover, .decks[aria-current] { text-decoration: underline; text-underline-offset: 3px; }
+:host([data-placement="row"]) nav { display: flex; justify-content: center; }
+:host([data-placement="row"]) .home { display: none; }
 `;
 
-const ICON = `<svg width="20" height="20" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2" width="9" height="12" rx="1.5"/><path d="M6.5 4.5 3.6 5.3a1.2 1.2 0 0 0-.8 1.5l2.4 8.3a1.2 1.2 0 0 0 1.5.8l4.6-1.3"/></svg>`;
+/** LigaMagic's "L" and its ring, redrawn from the wordmark, which only exists whole. */
+const SYMBOL = `<svg width="32" height="32" viewBox="62 45 190 190" fill="#ffffff" aria-hidden="true"><path fill-rule="evenodd" d="M78.9 55.2A116 43 47 1 1 237.1 224.8A116 43 47 1 1 78.9 55.2ZM86.7 59.3A109 38 47 1 1 235.3 218.7A109 38 47 1 1 86.7 59.3Z"/><path d="M143 94H174L141 172H194L185 194H96L101 182L109 178Z"/></svg>`;
 
 export interface Box {
   left: number;
@@ -49,13 +54,12 @@ export interface Box {
   bottom: number;
 }
 
-export type Placement = { kind: "icon"; left: number; top: number } | { kind: "row" };
+export type Placement = { kind: "logo"; left: number; top: number } | { kind: "row" };
 
 /**
- * Where the link goes: left of the header's icons, the rightmost with room
- * first, then right or left of the logo; the first spot inside the header
- * that touches none of its controls. The icons are the small controls right
- * of the logo, on its line.
+ * Where the links go: from the wordmark's left edge, or a little before it
+ * where they wouldn't fit otherwise, inside the header and touching none of
+ * its controls.
  */
 export function placeLink(
   header: Box,
@@ -64,30 +68,14 @@ export function placeLink(
   size: { width: number; height: number },
 ): Placement {
   if (!logo) return { kind: "row" };
-  const icons = controls
-    .filter(
-      (c) =>
-        c.left >= logo.right &&
-        c.top < logo.bottom &&
-        c.bottom > logo.top &&
-        c.right - c.left <= ICON_MAX_SIZE &&
-        c.bottom - c.top <= ICON_MAX_SIZE,
-    )
-    .sort((a, b) => b.left - a.left);
-  const spots = [
-    ...icons.map((c) => ({ beside: c, left: c.left - GAP - size.width })),
-    { beside: logo, left: logo.right + GAP },
-    { beside: logo, left: logo.left - GAP - size.width },
-  ];
-  for (const { beside, left } of spots) {
-    const top = (beside.top + beside.bottom - size.height) / 2;
+  const top = (logo.top + logo.bottom - size.height) / 2;
+  const bottom = top + size.height;
+  if (top < header.top || bottom > header.bottom) return { kind: "row" };
+  for (let left = logo.left; left >= logo.left - MAX_SHIFT; left -= 2) {
     const right = left + size.width;
-    const bottom = top + size.height;
-    if (left < header.left + GAP || right > header.right - GAP || top < header.top || bottom > header.bottom) continue;
-    const blocked = [...controls, logo].some(
-      (c) => c.right + GAP > left && c.left - GAP < right && c.bottom > top && c.top < bottom,
-    );
-    if (!blocked) return { kind: "icon", left, top };
+    if (left < header.left + GAP || right > header.right - GAP) continue;
+    const blocked = controls.some((c) => c.right + GAP > left && c.left - GAP < right && c.bottom > top && c.top < bottom);
+    if (!blocked) return { kind: "logo", left, top };
   }
   return { kind: "row" };
 }
@@ -173,6 +161,16 @@ function createMenuOption(header: Element, current: boolean): { element: HTMLEle
   };
 }
 
+/** The wordmark itself, whose container may be larger than what it shows. */
+function wordmarkBox(logo: Element | null): Box | undefined {
+  if (!logo) return undefined;
+  for (const el of [logo.querySelector("img, svg, .logo"), logo]) {
+    const box = el?.getBoundingClientRect();
+    if (el && box && isVisible(el, box)) return box;
+  }
+  return undefined;
+}
+
 export interface HeaderLink {
   readonly host: HTMLElement;
   destroy(): void;
@@ -187,11 +185,17 @@ export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefine
   const host = doc.createElement("div");
   host.id = HEADER_LINK_HOST_ID;
   const root = host.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>${LINK_CSS}</style><a>${ICON}<span>Meus Decks</span></a>`;
-  const link = root.querySelector("a")!;
+  root.innerHTML = `<style>${LINK_CSS}</style><nav aria-label="Atalhos"><a class="home" title="LigaMagic" aria-label="LigaMagic, página inicial">${SYMBOL}</a><a class="decks">Meus Decks</a></nav>`;
+  const links = root.querySelector("nav")!;
+  const link = root.querySelector<HTMLAnchorElement>(".decks")!;
   link.href = MY_DECKS_URL;
-  link.title = "Meus Decks";
-  link.setAttribute("aria-label", "Meus Decks");
+  const logo = header.querySelector(".l-header-logo");
+  const logoHref = logo?.querySelector<HTMLAnchorElement>("a[href]")?.href;
+  root.querySelector<HTMLAnchorElement>(".home")!.href = logoHref?.startsWith("https:") ? logoHref : HOME_URL;
+  const pageStyle = doc.createElement("style");
+  pageStyle.id = PAGE_STYLE_ID;
+  pageStyle.textContent = PAGE_CSS;
+  (doc.head ?? doc.documentElement).append(pageStyle);
   const current = isMyDecksPage(url);
   if (current) link.setAttribute("aria-current", "page");
   const menuOption = createMenuOption(header, current);
@@ -199,21 +203,19 @@ export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefine
 
   function place(): void {
     menuOption?.place();
-    // Measured from its resting spot.
-    link.style.transform = "";
-    host.dataset.placement = "icon";
-    const icon = link.getBoundingClientRect();
-    const logo = header!.querySelector(".l-header-logo");
-    const logoBox = logo?.getBoundingClientRect();
-    const placement = placeLink(
-      header!.getBoundingClientRect(),
-      logo && logoBox && isVisible(logo, logoBox) ? logoBox : undefined,
-      visibleControls(header!, host, logo),
-      { width: icon.width, height: icon.height },
-    );
+    // Measured from their resting spot, with the wordmark as LigaMagic shows it.
+    links.style.transform = "";
+    logo?.removeAttribute(HIDDEN_LOGO_ATTRIBUTE);
+    host.dataset.placement = "logo";
+    const resting = links.getBoundingClientRect();
+    const placement = placeLink(header!.getBoundingClientRect(), wordmarkBox(logo), visibleControls(header!, host, logo), {
+      width: resting.width,
+      height: resting.height,
+    });
     host.dataset.placement = placement.kind;
     if (placement.kind === "row") return;
-    link.style.transform = `translate(${placement.left - icon.left}px, ${placement.top - icon.top}px)`;
+    logo!.setAttribute(HIDDEN_LOGO_ATTRIBUTE, "");
+    links.style.transform = `translate(${placement.left - resting.left}px, ${placement.top - resting.top}px)`;
   }
 
   // Once per frame: the header's size changes with the window, and its
@@ -235,6 +237,8 @@ export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefine
       view.removeEventListener("resize", schedule);
       view.removeEventListener("load", schedule);
       menuOption?.element.remove();
+      logo?.removeAttribute(HIDDEN_LOGO_ATTRIBUTE);
+      pageStyle.remove();
       host.remove();
     },
   };
