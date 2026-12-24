@@ -2,7 +2,8 @@
 #
 # Em cada push ou PR que mexe em android/ ou extension/, gera o APK de debug
 # e o deixa como artefato da execução (aba Actions → a execução → Artifacts),
-# para instalar e testar no celular.
+# para instalar e testar no celular. Junto vai a extensão do mesmo código, para
+# o Chrome, o Edge, o Opera e o Brave.
 #
 # Quando uma release é publicada, gera o APK de release assinado e o anexa à
 # release, se as credenciais de assinatura estiverem cadastradas em Settings →
@@ -125,6 +126,25 @@ jobs:
         with:
           name: ${{ steps.debug.outputs.name }}
           path: ${{ steps.debug.outputs.apk }}
+          if-no-files-found: error
+
+      # A extensão para o navegador: extraia o .zip e carregue a pasta sem
+      # compactação. O Firefox fica de fora: só instala extensões assinadas.
+      - name: Extensão para o navegador
+        id: extension
+        if: env.TAG == ''
+        working-directory: extension
+        run: |
+          npm run build
+          echo "name=ligamagic-deckbuilder-enhancer-v$(node -p "require('./package.json').version")-chromium-$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: env.TAG == ''
+        with:
+          name: ${{ steps.extension.outputs.name }}
+          path: |
+            extension/dist
+            !extension/dist/**/*.map
           if-no-files-found: error
 
       - name: APK de release assinado
