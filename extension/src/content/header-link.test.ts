@@ -77,8 +77,8 @@ describe("the main menu's Meus Decks option", () => {
 
 describe("isMyDecksPage", () => {
   it.each([
-    ["?view=dks/decks", true],
-    ["?view=dks/decks&filtro_formato=", true],
+    ["?view=dks/decks&myown=1", true],
+    ["?view=dks/decks", false],
     ["?view=dks/decks&filtro_formato=35", false],
     ["?view=dks/deck&id=1", false],
   ])("%s → %s", (query, expected) => {
@@ -87,31 +87,32 @@ describe("isMyDecksPage", () => {
 });
 
 describe("placeLink", () => {
-  const size = { label: 110, icon: 36, height: 36 };
-  const box = (left: number, right: number, top = 10, bottom = 46) => ({ left, right, top, bottom });
+  const size = { width: 28, height: 32 };
+  const box = (left: number, right: number, top = 12, bottom = 44) => ({ left, right, top, bottom });
   const header = (width: number) => box(0, width, 0, 100);
+  const logo = box(300, 400);
+  const search = box(470, 930);
 
-  it("puts the labelled link right of the logo when it fits", () => {
-    expect(placeLink(header(1600), box(300, 400), [box(600, 900)], size)).toEqual({ kind: "label", left: 408, top: 10 });
+  it("goes left of the rightmost icon with room, in line with it", () => {
+    // Account, bell, messages and cart, as LigaMagic lays them out.
+    const icons = [box(1009, 1031, 14, 36), box(1147, 1161, 18, 34), box(1173, 1192, 19, 33), box(1215, 1234, 18, 34)];
+    expect(placeLink(header(1568), logo, [search, ...icons], size)).toEqual({ kind: "icon", left: 1113, top: 10 });
   });
 
-  it("puts it left of the logo when the search box is close to its right", () => {
-    expect(placeLink(header(1600), box(300, 400), [box(470, 900)], size)).toEqual({ kind: "label", left: 182, top: 10 });
+  it("goes on to the next icon when something else is there", () => {
+    const controls = [search, box(1009, 1031), box(1036, 1144), box(1147, 1161)];
+    expect(placeLink(header(1568), logo, controls, size)).toMatchObject({ left: 975 });
   });
 
-  it("shows only the icon where the label doesn't fit", () => {
-    expect(placeLink(header(412), box(50, 150), [box(8, 40), box(250, 400)], size)).toEqual({ kind: "icon", left: 158, top: 10 });
-  });
-
-  it("shows only the icon when no label size is given (phones)", () => {
-    expect(placeLink(header(412), box(50, 150), [], { icon: 36, height: 36 }).kind).toBe("icon");
+  it("goes beside the logo when the icons have no room", () => {
+    expect(placeLink(header(412), box(50, 150), [box(8, 40), box(200, 380), box(382, 404)], size)).toMatchObject({ left: 156 });
   });
 
   it("ignores controls on another line of the header", () => {
-    expect(placeLink(header(412), box(50, 150), [box(0, 412, 60, 90)], size).kind).toBe("label");
+    expect(placeLink(header(412), box(50, 150), [box(0, 412, 60, 90), box(200, 230, 60, 90)], size)).toMatchObject({ left: 156 });
   });
 
-  it("takes a row of its own with no room beside the logo, or no logo", () => {
+  it("takes a row of its own with no room, or no logo", () => {
     expect(placeLink(header(320), box(50, 150), [box(8, 40), box(170, 310)], size)).toEqual({ kind: "row" });
     expect(placeLink(header(320), undefined, [], size)).toEqual({ kind: "row" });
   });

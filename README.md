@@ -136,8 +136,8 @@ flowchart LR
   valor do deck, a validação e "Salvar"; logo abaixo, o filtro, os
   controles de visualização e a busca de cartas.
 - 🏠 **Atalho "Meus Decks"** na barra superior do LigaMagic, em qualquer
-  página do site: ao lado do logo (só o ícone em telas estreitas) e, em
-  telas grandes, também no menu, ao lado de "Decks".
+  página do site: um ícone junto dos de conta, notificações e mensagens e,
+  em telas grandes, também no menu, ao lado de "Decks".
 - ➕ **Busca de cartas do LigaMagic** dentro do deckbuilder: cada resultado
   traz o custo de mana da carta e quantas cópias já estão em cada zona, e
   é adicionado à zona que você escolher, com o preço buscado no LigaMagic.
