@@ -72,9 +72,9 @@ instalar:
      (veja [Atualizações](#atualizações)).
    - **Último código:** na aba Actions, workflow **Android**, abra a última
      execução e baixe o artefato `deckbuilder-enhancer-debug-apk`. O app de
-     debug se chama **Deckbuilder Enhancer (debug)** e é instalado ao lado do
-     app das releases, com os próprios dados (e o próprio login no
-     LigaMagic). Com a chave de debug cadastrada nos secrets (veja
+     debug se chama **Deckbuilder Enhancer (debug)**, tem o ícone roxo com a
+     faixa "DEV" e é instalado ao lado do app das releases, com os próprios
+     dados (e o próprio login no LigaMagic). Com a chave de debug cadastrada nos secrets (veja
      [Chave de debug](#chave-de-debug)), todo APK de debug do Actions sai
      com a mesma assinatura, e um novo instala por cima do anterior. Só um
      APK mais antigo que o instalado (de `versionCode` menor) não instala

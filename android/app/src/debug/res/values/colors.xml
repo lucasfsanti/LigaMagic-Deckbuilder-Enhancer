@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The debug icon's background: far from the release app's orange. -->
+    <color name="debug_icon">#6D3BD1</color>
+</resources>
