@@ -53,13 +53,13 @@
     }
   }
 
-  // Cliques nos botões de instalação, por navegador e posição na página.
+  // Cliques nos botões de instalação, por navegador (ou "android", o app) e posição na página.
   document.addEventListener("click", function (ev) {
-    var a = ev.target.closest && ev.target.closest("a.store[data-browser]");
+    var a = ev.target.closest && ev.target.closest("a[data-browser]");
     if (!a) return;
     gtag("event", "install_click", {
       browser: a.getAttribute("data-browser"),
-      placement: a.closest(".final") ? "final" : "hero"
+      placement: a.closest(".final") ? "final" : a.closest(".app") ? "app" : "hero"
     });
   });
 

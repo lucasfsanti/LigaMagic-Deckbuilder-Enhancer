@@ -20,6 +20,8 @@ import { EMPTY_DECK_FILTER, type DeckFilter } from "../lib/organizer/deck-filter
 import { CardRow } from "../ui/components/CardRow";
 import { CardVisualTile } from "../ui/components/CardVisualTile";
 import { CardContextMenu } from "../ui/components/CardContextMenu";
+import { CardSheet } from "../ui/components/CardSheet";
+import { useCompactLayout } from "../ui/use-compact-layout";
 import { CardSearch } from "../ui/components/CardSearch";
 import { useDemoDeck } from "./use-demo-deck";
 import { lookupDemoCards, searchDemoCards } from "./demo-search";
@@ -61,6 +63,12 @@ export function DemoRoot() {
   const { collapsedZones, toggleZoneCollapsed, expandZoneOf } = useZoneCollapse();
   const [contextMenu, setContextMenu] = useState<{ card: DeckCard; x: number; y: number } | undefined>();
   const closeContextMenu = useCallback(() => setContextMenu(undefined), []);
+  // On a phone, a tap on a card opens its sheet.
+  const compact = useCompactLayout();
+  const [sheetCardId, setSheetCardId] = useState<string | undefined>();
+  const openSheet = useCallback((card: DeckCard) => setSheetCardId(card.id), []);
+  const closeSheet = useCallback(() => setSheetCardId(undefined), []);
+  const sheetCard = sheetCardId === undefined ? undefined : cards.find((c) => c.id === sheetCardId);
   // Drag sensors for mouse, touch and keyboard (a finger lifts a card on a
   // long press, so a swipe scrolls the deck).
   const sensors = useDeckSensors();
@@ -204,6 +212,7 @@ export function DemoRoot() {
             onRemoveCard={removeCard}
             onPriceChange={setPrice}
             onCardContextMenu={openContextMenu}
+            onCardTap={compact ? openSheet : undefined}
           />
           <RemeasureOnScroll />
             <DragOverlay dropAnimation={null}>
@@ -236,7 +245,16 @@ export function DemoRoot() {
         />
       )}
 
-
+      {sheetCard && (
+        <CardSheet
+          card={sheetCard}
+          nameLanguage={nameLanguage}
+          onMove={moveCardToZone}
+          onRemove={removeCard}
+          onQuantityChange={setQuantity}
+          onClose={closeSheet}
+        />
+      )}
     </div>
   );
 }

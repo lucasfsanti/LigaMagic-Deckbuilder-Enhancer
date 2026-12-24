@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LigaMagic Deckbuilder Enhancer: extensão para montar e validar decks na LigaMagic</title>
-  <meta name="description" content="Extensão gratuita para Chrome, Edge, Opera e Brave que transforma a página do seu deck na LigaMagic em um deckbuilder completo: legalidade do formato, orçamento do Commander 500, gráficos e arrastar e soltar.">
+  <title>LigaMagic Deckbuilder Enhancer: extensão e app Android para decks na LigaMagic</title>
+  <meta name="description" content="Extensão para Chrome, Edge, Opera e Brave e app para Android, grátis, que transformam a página do seu deck na LigaMagic em um deckbuilder completo: legalidade, orçamento do Commander 500 e gráficos.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://lm-deckenhancer.lucasfsanti.dev/">
   <link rel="alternate" hreflang="pt-BR" href="https://lm-deckenhancer.lucasfsanti.dev/">
@@ -73,14 +73,36 @@
         "featureList": [
           "Verificação de legalidade no formato do deck",
           "Orçamento ao vivo no Commander 500, 300, 250, 10 e Duel Commander 500",
-          "Aviso de tamanho do deck nos formatos com comandante",
+          "Validação do deck com os problemas listados por tipo",
           "Zonas com arrastar e soltar: Comandante, Comandante Parceiro, Deck Principal, Sideboard e Maybeboard",
-          "Visões em lista e com arte, agrupadas por tipo, cor ou custo de mana",
-          "Gráficos de curva de mana, cor e tipo",
+          "Visões em texto, pilhas e grade, agrupadas por tipo, cor ou custo de mana",
+          "Gráficos interativos de curva de mana, cores e tipos",
+          "Atalho para Meus Decks no cabeçalho da LigaMagic",
           "Busca de cartas da LigaMagic dentro do deckbuilder",
           "Salvar no LigaMagic sem sair da página"
         ],
         "codeRepository": "https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer",
+        "author": { "@type": "Person", "name": "lucasfsanti", "url": "https://github.com/lucasfsanti" }
+      },
+      {
+        "@type": "MobileApplication",
+        "@id": "https://lm-deckenhancer.lucasfsanti.dev/#app-android",
+        "name": "Deckbuilder Enhancer para Android",
+        "description": "App Android não oficial que abre a LigaMagic com o LigaMagic Deckbuilder Enhancer já dentro: começa em Meus Decks, tem o mesmo deckbuilder da extensão e se atualiza sozinho.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Android 8.0 ou mais novo",
+        "softwareVersion": "0.2.0",
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true,
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
+        "url": "https://lm-deckenhancer.lucasfsanti.dev/#app",
+        "downloadUrl": "https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest",
+        "screenshot": [
+          "https://lm-deckenhancer.lucasfsanti.dev/assets/app-lista.jpg",
+          "https://lm-deckenhancer.lucasfsanti.dev/assets/app-grade.jpg",
+          "https://lm-deckenhancer.lucasfsanti.dev/assets/app-carta.jpg"
+        ],
         "author": { "@type": "Person", "name": "lucasfsanti", "url": "https://github.com/lucasfsanti" }
       },
       {
@@ -116,6 +138,11 @@
             "@type": "Question",
             "name": "A extensão coleta meus dados?",
             "acceptedAnswer": { "@type": "Answer", "text": "Não. Ela não tem servidor próprio nem rastreamento. Só os nomes das cartas do deck vão para a API pública do Scryfall, para obter tipo, cor, custo de mana e legalidade." }
+          },
+          {
+            "@type": "Question",
+            "name": "Tem app para celular?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sim, para Android 8.0 ou mais novo. O app abre a LigaMagic com o deckbuilder já dentro e se atualiza sozinho. Ele não está na Play Store: o APK é baixado do GitHub Releases. O login com Google ou Facebook não funciona dentro do app; entre com e-mail e senha." }
           },
           {
             "@type": "Question",
@@ -222,6 +249,9 @@
     .hero .note { font-size: .9rem; opacity: .95; margin-bottom: 2.2rem; }
     .hero-shot { border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 -6px 40px rgba(0,0,0,.18); }
 
+    /* No Android, o app vem antes da extensão (o script do fim da página). */
+    .android .hero-shot { display: none; }
+
     section { padding: 4.5rem 0; }
     section.alt { background: var(--bg-raised); border-block: 1px solid var(--line); }
     .section-intro { color: var(--text-soft); max-width: 70ch; margin-bottom: 2.2rem; }
@@ -248,6 +278,28 @@
     .split ul { padding-left: 1.2rem; margin: 0; }
     .split li { margin-bottom: .4rem; }
     @media (max-width: 860px) { .split { grid-template-columns: 1fr; } .split.reverse > :first-child { order: 0; } }
+
+    /* App Android */
+    .app { background: #fff6f0; border-block: 1px solid var(--line); }
+    .app-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.2rem; list-style: none; padding: 0; margin: 0 0 2rem; }
+    .app-points h3 { margin-bottom: .2rem; }
+    .app-points p { color: var(--text-soft); margin: 0; font-size: .97rem; }
+    .btn-strong { background: var(--primary-strong); color: #fff; }
+    .btn-strong:hover { background: var(--primary-hover); }
+    .btn-line { color: var(--primary-strong); border-color: var(--primary-strong); }
+    .btn-line:hover { background: #ffe9dc; }
+    .app-note { font-size: .92rem; color: var(--text-soft); max-width: 75ch; margin-bottom: 2.4rem; }
+    .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); justify-content: center; gap: 2rem; }
+    .phones figure { margin: 0; }
+    .phones img { border: 8px solid #212529; border-radius: 28px; box-shadow: 0 14px 34px rgba(0,0,0,.18); }
+    .phones figcaption { text-align: center; }
+    /* No celular, os prints passam para o lado. */
+    @media (max-width: 760px) {
+      .phones { display: flex; justify-content: flex-start; gap: 1.1rem; overflow-x: auto; scroll-snap-type: x mandatory;
+        margin-inline: -1.25rem; padding: 0 1.25rem 1rem; }
+      .phones figure { flex: 0 0 min(72%, 270px); scroll-snap-align: center; }
+    }
+    .phones:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
     /* Formats */
     .formats { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
@@ -285,9 +337,10 @@
   <script src="assets/analytics.js" defer></script>
 </head>
 <body>
-  <!-- Ícones dos navegadores: Simple Icons (simpleicons.org, CC0), monocromáticos, na cor do texto do botão. -->
+  <!-- Ícones dos navegadores e do Android: Simple Icons (simpleicons.org, CC0), monocromáticos, na cor do texto do botão. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="ico-chrome" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z"/></symbol>
+    <symbol id="ico-android" viewBox="0 0 24 24"><path fill="currentColor" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></symbol>
     <symbol id="ico-edge" viewBox="0 0 24 24"><path fill="currentColor" d="M21.86 17.86q.14 0 .25.12.1.13.1.25t-.11.33l-.32.46-.43.53-.44.5q-.21.25-.38.42l-.22.23q-.58.53-1.34 1.04-.76.51-1.6.91-.86.4-1.74.64t-1.67.24q-.9 0-1.69-.28-.8-.28-1.48-.78-.68-.5-1.22-1.17-.53-.66-.92-1.44-.38-.77-.58-1.6-.2-.83-.2-1.67 0-1 .32-1.96.33-.97.87-1.8.14.95.55 1.77.41.82 1.02 1.5.6.68 1.38 1.21.78.54 1.64.9.86.36 1.77.56.92.2 1.8.2 1.12 0 2.18-.24 1.06-.23 2.06-.72l.2-.1.2-.05zm-15.5-1.27q0 1.1.27 2.15.27 1.06.78 2.03.51.96 1.24 1.77.74.82 1.66 1.4-1.47-.2-2.8-.74-1.33-.55-2.48-1.37-1.15-.83-2.08-1.9-.92-1.07-1.58-2.33T.36 14.94Q0 13.54 0 12.06q0-.81.32-1.49.31-.68.83-1.23.53-.55 1.2-.96.66-.4 1.35-.66.74-.27 1.5-.39.78-.12 1.55-.12.7 0 1.42.1.72.12 1.4.35.68.23 1.32.57.63.35 1.16.83-.35 0-.7.07-.33.07-.65.23v-.02q-.63.28-1.2.74-.57.46-1.05 1.04-.48.58-.87 1.26-.38.67-.65 1.39-.27.71-.42 1.44-.15.72-.15 1.38zM11.96.06q1.7 0 3.33.39 1.63.38 3.07 1.15 1.43.77 2.62 1.93 1.18 1.16 1.98 2.7.49.94.76 1.96.28 1 .28 2.08 0 .89-.23 1.7-.24.8-.69 1.48-.45.68-1.1 1.22-.64.53-1.45.88-.54.24-1.11.36-.58.13-1.16.13-.42 0-.97-.03-.54-.03-1.1-.12-.55-.1-1.05-.28-.5-.19-.84-.5-.12-.09-.23-.24-.1-.16-.1-.33 0-.15.16-.35.16-.2.35-.5.2-.28.36-.68.16-.4.16-.95 0-1.06-.4-1.96-.4-.91-1.06-1.64-.66-.74-1.52-1.28-.86-.55-1.79-.89-.84-.3-1.72-.44-.87-.14-1.76-.14-1.55 0-3.06.45T.94 7.55q.71-1.74 1.81-3.13 1.1-1.38 2.52-2.35Q6.68 1.1 8.37.58q1.7-.52 3.58-.52Z"/></symbol>
     <symbol id="ico-firefox" viewBox="0 0 24 24"><path fill="currentColor" d="M8.824 7.287c.008 0 .004 0 0 0zm-2.8-1.4c.006 0 .003 0 0 0zm16.754 2.161c-.505-1.215-1.53-2.528-2.333-2.943.654 1.283 1.033 2.57 1.177 3.53l.002.02c-1.314-3.278-3.544-4.6-5.366-7.477-.091-.147-.184-.292-.273-.446a3.545 3.545 0 01-.13-.24 2.118 2.118 0 01-.172-.46.03.03 0 00-.027-.03.038.038 0 00-.021 0l-.006.001a.037.037 0 00-.01.005L15.624 0c-2.585 1.515-3.657 4.168-3.932 5.856a6.197 6.197 0 00-2.305.587.297.297 0 00-.147.37c.057.162.24.24.396.17a5.622 5.622 0 012.008-.523l.067-.005a5.847 5.847 0 011.957.222l.095.03a5.816 5.816 0 01.616.228c.08.036.16.073.238.112l.107.055a5.835 5.835 0 01.368.211 5.953 5.953 0 012.034 2.104c-.62-.437-1.733-.868-2.803-.681 4.183 2.09 3.06 9.292-2.737 9.02a5.164 5.164 0 01-1.513-.292 4.42 4.42 0 01-.538-.232c-1.42-.735-2.593-2.121-2.74-3.806 0 0 .537-2 3.845-2 .357 0 1.38-.998 1.398-1.287-.005-.095-2.029-.9-2.817-1.677-.422-.416-.622-.616-.8-.767a3.47 3.47 0 00-.301-.227 5.388 5.388 0 01-.032-2.842c-1.195.544-2.124 1.403-2.8 2.163h-.006c-.46-.584-.428-2.51-.402-2.913-.006-.025-.343.176-.389.206-.406.29-.787.616-1.136.974-.397.403-.76.839-1.085 1.303a9.816 9.816 0 00-1.562 3.52c-.003.013-.11.487-.19 1.073-.013.09-.026.181-.037.272a7.8 7.8 0 00-.069.667l-.002.034-.023.387-.001.06C.386 18.795 5.593 24 12.016 24c5.752 0 10.527-4.176 11.463-9.661.02-.149.035-.298.052-.448.232-1.994-.025-4.09-.753-5.844z"/></symbol>
     <symbol id="ico-brave" viewBox="0 0 24 24"><path fill="currentColor" d="M15.68 0l2.096 2.38s1.84-.512 2.709.358c.868.87 1.584 1.638 1.584 1.638l-.562 1.381.715 2.047s-2.104 7.98-2.35 8.955c-.486 1.919-.818 2.66-2.198 3.633-1.38.972-3.884 2.66-4.293 2.916-.409.256-.92.692-1.38.692-.46 0-.97-.436-1.38-.692a185.796 185.796 0 01-4.293-2.916c-1.38-.973-1.712-1.714-2.197-3.633-.247-.975-2.351-8.955-2.351-8.955l.715-2.047-.562-1.381s.716-.768 1.585-1.638c.868-.87 2.708-.358 2.708-.358L8.321 0h7.36zm-3.679 14.936c-.14 0-1.038.317-1.758.69-.72.373-1.242.637-1.409.742-.167.104-.065.301.087.409.152.107 2.194 1.69 2.393 1.866.198.175.489.464.687.464.198 0 .49-.29.688-.464.198-.175 2.24-1.759 2.392-1.866.152-.108.254-.305.087-.41-.167-.104-.689-.368-1.41-.741-.72-.373-1.617-.69-1.757-.69zm0-11.278s-.409.001-1.022.206-1.278.46-1.584.46c-.307 0-2.581-.434-2.581-.434S4.119 7.152 4.119 7.849c0 .697.339.881.68 1.243l2.02 2.149c.192.203.59.511.356 1.066-.235.555-.58 1.26-.196 1.977.384.716 1.042 1.194 1.464 1.115.421-.08 1.412-.598 1.776-.834.364-.237 1.518-1.19 1.518-1.554 0-.365-1.193-1.02-1.413-1.168-.22-.15-1.226-.725-1.247-.95-.02-.227-.012-.293.284-.851.297-.559.831-1.304.742-1.8-.089-.495-.95-.753-1.565-.986-.615-.232-1.799-.671-1.947-.74-.148-.068-.11-.133.339-.175.448-.043 1.719-.212 2.292-.052.573.16 1.552.403 1.632.532.079.13.149.134.067.579-.081.445-.5 2.581-.541 2.96-.04.38-.12.63.288.724.409.094 1.097.256 1.333.256s.924-.162 1.333-.256c.408-.093.329-.344.288-.723-.04-.38-.46-2.516-.541-2.961-.082-.445-.012-.45.067-.579.08-.129 1.059-.372 1.632-.532.573-.16 1.845.009 2.292.052.449.042.487.107.339.175-.148.069-1.332.508-1.947.74-.615.233-1.476.49-1.565.986-.09.496.445 1.241.742 1.8.297.558.304.624.284.85-.02.226-1.026.802-1.247.95-.22.15-1.413.804-1.413 1.169 0 .364 1.154 1.317 1.518 1.554.364.236 1.355.755 1.776.834.422.079 1.08-.4 1.464-1.115.384-.716.039-1.422-.195-1.977-.235-.555.163-.863.355-1.066l2.02-2.149c.341-.362.68-.546.68-1.243 0-.697-2.695-3.96-2.695-3.96s-2.274.436-2.58.436c-.307 0-.972-.256-1.585-.461-.613-.205-1.022-.206-1.022-.206z"/></symbol>
@@ -305,6 +358,7 @@
       <nav aria-label="Seções da página">
         <ul>
           <li><a href="#recursos">Recursos</a></li>
+          <li><a href="#app">App Android</a></li>
           <li><a href="#formatos">Formatos</a></li>
           <li><a href="#como-funciona">Como funciona</a></li>
           <li><a href="#perguntas">Perguntas</a></li>
@@ -318,7 +372,7 @@
     <section class="hero" aria-labelledby="titulo">
       <div class="wrap">
         <h1 id="titulo">Monte e valide seus decks direto na LigaMagic</h1>
-        <p class="lead">O <strong>LigaMagic Deckbuilder Enhancer</strong> é uma extensão gratuita para Chrome, Edge, Opera e Brave que transforma a página do seu deck na LigaMagic em um deckbuilder completo: legalidade no formato do deck, orçamento ao vivo no Commander 500, gráficos de curva de mana, arrastar e soltar entre zonas e "Salvar" sem sair da página.</p>
+        <p class="lead">O <strong>LigaMagic Deckbuilder Enhancer</strong> é uma extensão para Chrome, Edge, Opera e Brave e um app para Android, grátis, que transformam a página do seu deck na LigaMagic em um deckbuilder completo: legalidade no formato do deck, orçamento ao vivo no Commander 500, gráficos de curva de mana, arrastar e soltar entre zonas e "Salvar" sem sair da página.</p>
         <div class="stores">
           <div class="stores-main">
             <a class="store store-main" data-browser="chrome" href="https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh" target="_blank" rel="noopener">
@@ -327,7 +381,7 @@
             </a>
           </div>
           <details class="stores-more">
-            <summary>Usa outro navegador? Ver todas as opções</summary>
+            <summary>Outro navegador ou celular? Ver todas as opções</summary>
             <div class="stores-others">
             <a class="store" data-browser="edge" href="https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh" target="_blank" rel="noopener">
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-edge"/></svg>
@@ -351,15 +405,20 @@
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-brave"/></svg>
               <span class="store-text"><strong>Instalar no Brave</strong><span class="vh"> (abre em nova aba)</span></span>
             </a>
+            <a class="store" data-browser="android" href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest" target="_blank" rel="noopener">
+              <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-android"/></svg>
+              <span class="store-text"><strong>Baixar o app Android</strong><span class="vh"> (abre em nova aba)</span></span>
+            </a>
             </div>
-            <p class="stores-alt">Prefere instalar sem a loja? <a href="instalar.html#github">Baixe pelo GitHub</a>.</p>
+            <p class="stores-alt">Prefere instalar sem a loja? <a href="instalar.html#github">Baixe pelo GitHub</a>. No Android, veja <a href="instalar.html#android">como instalar o app</a>.</p>
           </details>
         </div>
         <div class="cta">
           <a class="btn btn-ghost" href="demo/">Ver a demonstração</a>
+          <a class="btn btn-ghost" href="#app">Conhecer o app Android</a>
           <a class="btn btn-ghost" href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer">Código no GitHub</a>
         </div>
-        <p class="note">Grátis, de código aberto e sem cadastro. Extensão não oficial.</p>
+        <p class="note">Grátis, de código aberto e sem cadastro. Extensão e app não oficiais.</p>
         <img class="hero-shot" src="assets/shot-lista.jpg" width="1554" height="731" fetchpriority="high"
           alt="Deckbuilder da extensão sobre um deck de Commander na LigaMagic: carta em destaque, curva de mana, cartas agrupadas por tipo com custo e preço, e rodapé com valor total, 99 de 99 cartas e nenhuma carta ilegal">
       </div>
@@ -385,16 +444,18 @@
         <div class="features">
           <article class="feature"><span class="ico" aria-hidden="true">💰</span><h3>Orçamento ao vivo no Commander 500</h3><p>Soma o menor preço de cada carta na LigaMagic contra o teto do formato: Commander 10, 250, 300 e 500 e Duel Commander 500. Sem planilha à parte.</p></article>
           <article class="feature"><span class="ico" aria-hidden="true">✅</span><h3>Legalidade no formato do deck</h3><p>Cada carta é conferida contra as banidas do formato com que o deck está salvo, com dados do Scryfall e a lista do Duel Commander.</p></article>
-          <article class="feature"><span class="ico" aria-hidden="true">⚠️</span><h3>Tamanho do deck</h3><p>Aviso quando o deck passa do tamanho do formato: 99 + comandante no Commander, 59 + 1 no Brawl e no Oathbreaker, 49 + 1 no Tiny Leaders.</p></article>
+          <article class="feature"><span class="ico" aria-hidden="true">🩺</span><h3>Validação ao lado de "Salvar"</h3><p>Um botão diz se o deck é válido e lista os problemas por tipo: cartas ilegais, cópias demais, tamanho do deck, valor acima do teto e identidade de cor. Um clique leva até a carta.</p></article>
           <article class="feature"><span class="ico" aria-hidden="true">🗂️</span><h3>Zonas com arrastar e soltar</h3><p>Comandante, Comandante Parceiro, Deck Principal, Sideboard e Maybeboard, com ordem customizável e zonas recolhíveis.</p></article>
-          <article class="feature"><span class="ico" aria-hidden="true">👁️</span><h3>Lista ou visual com arte</h3><p>Lista compacta ou miniaturas com a arte das cartas, e uma prévia grande da carta sob o mouse, no estilo do Moxfield.</p></article>
-          <article class="feature"><span class="ico" aria-hidden="true">📊</span><h3>Gráficos de composição</h3><p>Curva de mana, cores e tipos do Deck Principal, recalculados a cada edição.</p></article>
-          <article class="feature"><span class="ico" aria-hidden="true">🔀</span><h3>Agrupe, ordene e filtre</h3><p>Agrupe por tipo, cor ou custo de mana; ordene por valor de mana, nome, cor ou preço; filtre o deck todo pelo nome.</p></article>
+          <article class="feature"><span class="ico" aria-hidden="true">👁️</span><h3>Texto, pilhas ou grade</h3><p>Lista compacta ou a arte das cartas em pilhas e grades, com uma prévia grande da carta sob o mouse, no estilo do Moxfield.</p></article>
+          <article class="feature"><span class="ico" aria-hidden="true">📊</span><h3>Gráficos interativos</h3><p>Curva de mana, custos e fontes de cada cor e tipos do Deck Principal, recalculados a cada edição. Clique numa barra para ver só aquelas cartas.</p></article>
+          <article class="feature"><span class="ico" aria-hidden="true">🔀</span><h3>Agrupe, ordene e filtre</h3><p>Agrupe por tipo, cor ou custo de mana; ordene por custo, nome, cor ou preço; filtre o deck por nome, cor, custo e valor.</p></article>
           <article class="feature"><span class="ico" aria-hidden="true">➕</span><h3>Busca de cartas da LigaMagic</h3><p>Cada resultado mostra o custo de mana e quantas cópias já estão em cada zona, e entra no deck com o preço da LigaMagic.</p></article>
           <article class="feature"><span class="ico" aria-hidden="true">💾</span><h3>Salvar sem sair da página</h3><p>O deck vai para a LigaMagic pelo editor dela, com a validação dela. Se ela recusar, a mensagem aparece e as cartas não reconhecidas ficam marcadas.</p></article>
           <article class="feature"><span class="ico" aria-hidden="true">✏️</span><h3>Edição direto na lista</h3><p>Mude quantidade e preço na linha da carta; mova, copie, consulte ou exclua pelo menu "⋮" ou pelo clique direito.</p></article>
           <article class="feature"><span class="ico" aria-hidden="true">🔤</span><h3>Custo de mana com símbolos</h3><p>Cada carta mostra o seu custo com os símbolos da LigaMagic, inclusive por face em cartas de dois lados.</p></article>
           <article class="feature"><span class="ico" aria-hidden="true">🎨</span><h3>Com a cara da LigaMagic</h3><p>Mesmas cores, fonte e componentes do site, e os nomes das cartas no idioma escolhido no deck.</p></article>
+          <article class="feature"><span class="ico" aria-hidden="true">🏠</span><h3>Atalho para Meus Decks</h3><p>No cabeçalho da LigaMagic, ao lado do logo, em qualquer página do site. Seus decks ficam sempre a um clique.</p></article>
+          <article class="feature"><span class="ico" aria-hidden="true">📱</span><h3>Também no celular</h3><p>O deckbuilder se adapta à tela pequena, e um toque na carta abre a imagem dela com todas as opções. No Android, há um <a href="#app">app próprio</a>.</p></article>
         </div>
       </div>
     </section>
@@ -407,12 +468,12 @@
         <div class="split">
           <div>
             <h3>Visão com a arte das cartas</h3>
-            <p>Troque a lista compacta pela visão Visual para ver o deck como na mesa. Passe o mouse sobre uma carta e ela aparece grande na coluna ao lado, junto com os gráficos.</p>
+            <p>Troque a lista compacta pela grade para ver o deck como na mesa. Passe o mouse sobre uma carta e ela aparece grande na coluna ao lado, junto com os gráficos.</p>
           </div>
           <figure>
             <img src="assets/shot-visual.jpg" width="1554" height="731" loading="lazy" decoding="async"
-              alt="Visão Visual da extensão: miniaturas com a arte das cartas agrupadas por tipo, ao lado da prévia grande da carta e dos gráficos">
-            <figcaption>Visão Visual, agrupada por tipo.</figcaption>
+              alt="Visão em grade da extensão: miniaturas com a arte das cartas agrupadas por tipo, ao lado da prévia grande da carta e dos gráficos">
+            <figcaption>Cartas em grade, agrupadas por tipo.</figcaption>
           </figure>
         </div>
 
@@ -449,6 +510,41 @@
       </div>
     </section>
 
+    <section id="app" class="app" aria-labelledby="h-app">
+      <div class="wrap">
+        <h2 id="h-app">No celular, use o app para Android</h2>
+        <p class="section-intro">O <strong>Deckbuilder Enhancer</strong> abre a LigaMagic com o deckbuilder já dentro, sem depender de um navegador com extensões. É o mesmo deckbuilder, feito para caber na mão.</p>
+        <ul class="app-points">
+          <li><h3>Abre em Meus Decks</h3><p>Toque no ícone e escolha o deck. O login na LigaMagic fica salvo.</p></li>
+          <li><h3>Edite e salve de verdade</h3><p>Busca de cartas, zonas, orçamento e validação, com "Salvar" direto na sua conta da LigaMagic.</p></li>
+          <li><h3>Links abrem no app</h3><p>Um link de deck da LigaMagic pode abrir direto no deckbuilder.</p></li>
+          <li><h3>Atualiza sozinho</h3><p>Quando sai uma versão nova, o app baixa e pergunta se pode instalar.</p></li>
+        </ul>
+        <div class="cta">
+          <a class="btn btn-strong" data-browser="android" href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest" target="_blank" rel="noopener">Baixar o APK<span class="vh"> (abre em nova aba)</span></a>
+          <a class="btn btn-line" href="instalar.html#android">Como instalar</a>
+        </div>
+        <p class="app-note">Para Android 8.0 ou mais novo. O app não está na Play Store: na página do GitHub, baixe o arquivo que termina em <strong>.apk</strong>. O login com Google ou Facebook não funciona dentro do app; entre com e-mail e senha. App não oficial, sem afiliação com a LigaMagic.</p>
+        <div class="phones" role="group" aria-label="Telas do deckbuilder no celular" tabindex="0">
+          <figure>
+            <img src="assets/app-lista.jpg" width="768" height="1560" loading="lazy" decoding="async"
+              alt="Deckbuilder no celular: barra com o nome do deck, valor de R$443,87, validação e o botão de salvar, e as cartas em lista com custo e preço">
+            <figcaption>O deck em lista, com valor e validação sempre à vista.</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/app-grade.jpg" width="768" height="1560" loading="lazy" decoding="async"
+              alt="Deckbuilder no celular com as cartas em grade, mostrando a arte do comandante e das criaturas">
+            <figcaption>As cartas em grade, com a arte.</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/app-carta.jpg" width="768" height="1560" loading="lazy" decoding="async"
+              alt="Janela de uma carta aberta no celular, com a imagem dela, a quantidade e as opções de mover, consultar e excluir">
+            <figcaption>Um toque na carta abre todas as opções.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <section id="formatos" class="alt" aria-labelledby="h-formatos">
       <div class="wrap">
         <h2 id="h-formatos">Funciona com todos os formatos da LigaMagic</h2>
@@ -456,7 +552,7 @@
         <div class="formats">
           <div>
             <h3>Formatos com teto de orçamento</h3>
-            <p>O rodapé mostra quanto do teto o deck usa, pelo menor preço de cada carta na LigaMagic. Não entram o comandante principal, o Maybeboard e os terrenos básicos.</p>
+            <p>A barra do deck mostra quanto do teto o deck usa, pelo menor preço de cada carta na LigaMagic. Não entram o comandante principal, o Maybeboard e os terrenos básicos.</p>
             <table>
               <caption class="vh">Teto de orçamento por formato</caption>
               <thead><tr><th scope="col">Formato</th><th scope="col">Teto</th></tr></thead>
@@ -529,6 +625,10 @@
           <p>Não. Ela não tem servidor próprio nem rastreamento. Só os nomes das cartas do deck vão para a API pública do Scryfall, para obter tipo, cor, custo de mana e legalidade.</p>
         </details>
         <details>
+          <summary>Tem app para celular?</summary>
+          <p>Sim, para Android 8.0 ou mais novo. O app abre a LigaMagic com o deckbuilder já dentro e se atualiza sozinho. Ele não está na Play Store: o APK é baixado do GitHub Releases. O login com Google ou Facebook não funciona dentro do app; entre com e-mail e senha. Veja <a href="instalar.html#android">como instalar</a>.</p>
+        </details>
+        <details>
           <summary>Dá para instalar sem a loja?</summary>
           <p>Sim. Cada versão também é publicada no <a href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest">GitHub Releases</a>: baixe o pacote do seu navegador e carregue a extensão pela página de extensões, com o modo do desenvolvedor ativado. Instalada assim, ela não se atualiza sozinha. Veja o passo a passo em <a href="instalar.html#github">Como instalar e usar</a>.</p>
         </details>
@@ -550,7 +650,7 @@
             </a>
           </div>
           <details class="stores-more">
-            <summary>Usa outro navegador? Ver todas as opções</summary>
+            <summary>Outro navegador ou celular? Ver todas as opções</summary>
             <div class="stores-others">
             <a class="store" data-browser="edge" href="https://chromewebstore.google.com/detail/ligamagic-deckbuilder-enh/apoofalmhceohobmgfmkiiliopfdfdkh" target="_blank" rel="noopener">
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-edge"/></svg>
@@ -574,8 +674,12 @@
               <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-brave"/></svg>
               <span class="store-text"><strong>Instalar no Brave</strong><span class="vh"> (abre em nova aba)</span></span>
             </a>
+            <a class="store" data-browser="android" href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest" target="_blank" rel="noopener">
+              <svg class="store-ico" width="28" height="28" aria-hidden="true"><use href="#ico-android"/></svg>
+              <span class="store-text"><strong>Baixar o app Android</strong><span class="vh"> (abre em nova aba)</span></span>
+            </a>
             </div>
-            <p class="stores-alt">Prefere instalar sem a loja? <a href="instalar.html#github">Baixe pelo GitHub</a>.</p>
+            <p class="stores-alt">Prefere instalar sem a loja? <a href="instalar.html#github">Baixe pelo GitHub</a>. No Android, veja <a href="instalar.html#android">como instalar o app</a>.</p>
           </details>
         </div>
         <div class="cta">
@@ -587,7 +691,7 @@
 
   <footer>
     <div class="wrap">
-      <p>LigaMagic Deckbuilder Enhancer é uma extensão não oficial, sem afiliação com a LigaMagic, a Wizards of the Coast ou o Commander Rules Committee. Magic: The Gathering é marca da Wizards of the Coast.</p>
+      <p>LigaMagic Deckbuilder Enhancer é uma extensão e um app não oficiais, sem afiliação com a LigaMagic, a Wizards of the Coast ou o Commander Rules Committee. Magic: The Gathering é marca da Wizards of the Coast.</p>
       <ul>
         <li><a href="instalar.html">Como instalar e usar</a></li>
         <li><a href="privacidade.html">Privacidade</a></li>
@@ -604,17 +708,24 @@
     // Chrome têm o mesmo user agent; o Brave se identifica por navigator.brave.
     // O Opera GX se distingue do Opera pela marca nos client hints. Sem
     // JavaScript, ou em outros navegadores, o destaque fica no Chrome.
+    // No Android, só o Firefox aceita extensões: nos outros navegadores, o
+    // destaque é o app, e a seção dele vem antes das da extensão.
     (function () {
       var ua = navigator.userAgent;
       var brands = ((navigator.userAgentData && navigator.userAgentData.brands) || []).map(function (b) { return b.brand; });
       var browser =
-        /Edg\//.test(ua) ? "edge" :
         /Firefox\/|FxiOS\//.test(ua) ? "firefox" :
+        /Android/.test(ua) ? "android" :
+        /Edg\//.test(ua) ? "edge" :
         brands.indexOf("Opera GX") >= 0 ? "operagx" :
         /OPR\//.test(ua) ? "opera" :
         navigator.brave ? "brave" :
         "chrome";
       if (browser === "chrome") return;
+      if (browser === "android") {
+        document.documentElement.classList.add("android");
+        document.querySelector(".hero").after(document.getElementById("app"));
+      }
       document.querySelectorAll(".stores").forEach(function (row) {
         var slot = row.querySelector(".stores-main");
         var others = row.querySelector(".stores-others");

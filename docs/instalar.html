@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Como instalar e usar o LigaMagic Deckbuilder Enhancer</title>
-  <meta name="description" content="Passo a passo para instalar o LigaMagic Deckbuilder Enhancer no Chrome, Edge, Opera, Opera GX, Brave e Firefox, pela loja ou pelo GitHub, e para usar a extensão nos seus decks da LigaMagic.">
+  <meta name="description" content="Passo a passo para instalar o LigaMagic Deckbuilder Enhancer no Chrome, Edge, Opera, Opera GX, Brave e Firefox, pela loja ou pelo GitHub, e o app no Android, e para usá-los nos seus decks da LigaMagic.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://lm-deckenhancer.lucasfsanti.dev/instalar.html">
   <meta name="theme-color" content="#c74600">
@@ -66,13 +66,14 @@
 
   <main class="wrap">
     <h1>Como instalar e usar</h1>
-    <p class="lead">O LigaMagic Deckbuilder Enhancer funciona no Chrome, no Edge, no Opera, no Opera GX e no Brave. A versão para Firefox está a caminho. Você pode instalar pela loja do navegador ou baixar a extensão do GitHub.</p>
+    <p class="lead">O LigaMagic Deckbuilder Enhancer funciona no Chrome, no Edge, no Opera, no Opera GX e no Brave. A versão para Firefox está a caminho. Você pode instalar pela loja do navegador ou baixar a extensão do GitHub. No celular, há um <a href="#android">app para Android</a>.</p>
 
     <nav class="toc" aria-label="Nesta página">
       <strong>Nesta página</strong>
       <ul>
         <li><a href="#lojas">Instalar pela loja (recomendado)</a></li>
         <li><a href="#github">Instalar pelo GitHub, sem a loja</a></li>
+        <li><a href="#android">Instalar o app no Android</a></li>
         <li><a href="#usar">Como usar</a></li>
         <li><a href="#problemas">Se algo não funcionar</a></li>
       </ul>
@@ -90,7 +91,7 @@
     <p>A extensão está em revisão no Firefox Add-ons e vai aparecer em <a href="https://addons.mozilla.org/pt-BR/firefox/addon/ligamagic-deckbuilder-enhancer/">addons.mozilla.org</a> quando for aprovada. Até lá, dá para instalar pelo GitHub (veja abaixo).</p>
 
     <h2 id="github">Instalar pelo GitHub, sem a loja</h2>
-    <p>Cada versão também é publicada no <a href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest">GitHub Releases</a>, para quem prefere não usar a loja. No Firefox, a versão do GitHub se atualiza sozinha. No Chrome, no Edge, no Opera e no Brave, não: quando sai uma versão nova, o deckbuilder mostra um aviso no rodapé, com o link para baixá-la.</p>
+    <p>Cada versão também é publicada no <a href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest">GitHub Releases</a>, para quem prefere não usar a loja. No Firefox, a versão do GitHub se atualiza sozinha. No Chrome, no Edge, no Opera e no Brave, não: quando sai uma versão nova, o deckbuilder mostra um aviso, com o link para baixá-la.</p>
     <p><a class="btn" href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest">Baixar a versão mais recente</a></p>
     <div class="note">
       <p>Se você já tem a versão da loja, desinstale-a antes. Com as duas instaladas, as duas tentam abrir o deckbuilder na mesma página.</p>
@@ -111,7 +112,7 @@
       <li>Ative o <strong>Modo do desenvolvedor</strong> (no Chrome, no canto superior direito; no Edge, na barra lateral).</li>
       <li>Clique em <strong>Carregar sem compactação</strong> e escolha a pasta extraída, a que tem o arquivo <code>manifest.json</code>.</li>
     </ol>
-    <p><strong>Para atualizar:</strong> quando sair uma versão nova, o rodapé do deckbuilder mostra <strong>Nova versão</strong>, com o link para ela. Baixe a versão nova, substitua o conteúdo da pasta pelos arquivos novos e clique no botão de recarregar (↻) no cartão da extensão, na mesma página de extensões.</p>
+    <p><strong>Para atualizar:</strong> quando sair uma versão nova, o deckbuilder mostra <strong>Nova versão</strong>, com o link para ela. Baixe a versão nova, substitua o conteúdo da pasta pelos arquivos novos e clique no botão de recarregar (↻) no cartão da extensão, na mesma página de extensões.</p>
     <p>O Chrome pode avisar, ao abrir, que há extensões no modo do desenvolvedor. É o aviso padrão para qualquer extensão instalada fora da loja.</p>
 
     <h3>Firefox</h3>
@@ -124,21 +125,35 @@
     <p>É preciso o Firefox 142 ou mais novo.</p>
     <p>As versões mais antigas, sem o <code>.xpi</code>, só podem ser carregadas como <strong>extensão temporária</strong>, que é removida quando o navegador fecha: abra <code>about:debugging#/runtime/this-firefox</code>, clique em <strong>Carregar extensão temporária…</strong> e escolha o <code>-firefox.zip</code>.</p>
 
-    <h2 id="usar">Como usar</h2>
-    <p><strong>Com a extensão instalada, basta abrir um deck na LigaMagic.</strong> Não há botão para clicar nem configuração.</p>
+    <h2 id="android">Instalar o app no Android</h2>
+    <p>O app <strong>Deckbuilder Enhancer</strong> abre a LigaMagic com o deckbuilder já dentro. Ele não está na Play Store: o APK é baixado do GitHub. É preciso o Android 8.0 ou mais novo.</p>
+    <p><a class="btn" href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest">Baixar o APK no GitHub</a></p>
     <ol>
-      <li>Na LigaMagic, abra a sua <a href="https://www.ligamagic.com.br/?view=dks/decks">lista de decks</a> e clique em um deck (ou abra o link de qualquer deck).</li>
+      <li>No celular, abra a página da versão pelo botão acima. Em <strong>Assets</strong>, no fim da página, baixe o arquivo que termina em <code>.apk</code>.</li>
+      <li>Abra o arquivo baixado. Quando o Android pedir, permita a instalação de apps dessa origem (o navegador ou o gerenciador de arquivos).</li>
+      <li>Abra o <strong>Deckbuilder Enhancer</strong>, entre na sua conta da LigaMagic e escolha um deck em Meus Decks.</li>
+    </ol>
+    <p><strong>Para atualizar:</strong> o app avisa quando sai uma versão nova e pergunta se pode instalar. Na primeira vez, o Android pede para permitir que ele instale apps.</p>
+    <div class="note">
+      <p>O login com Google ou Facebook não funciona dentro do app, porque o Google não permite. Se a sua conta entra assim, defina uma senha na LigaMagic e use e-mail e senha.</p>
+    </div>
+
+    <h2 id="usar">Como usar</h2>
+    <p><strong>Com a extensão ou o app instalado, basta abrir um deck na LigaMagic.</strong> Não há botão para clicar nem configuração.</p>
+    <ol>
+      <li>Na LigaMagic, abra os seus decks em <a href="https://www.ligamagic.com.br/?view=dks/decks&amp;myown=1">Meus Decks</a> (há um atalho no cabeçalho, ao lado do logo) e clique em um deck (ou abra o link de qualquer deck).</li>
       <li>O deckbuilder aparece no lugar do conteúdo da página, abaixo da barra da LigaMagic, com comandante, deck principal, sideboard, maybeboard, preços e o formato do deck.</li>
       <li>Edite: busque e adicione cartas, arraste entre zonas, mude quantidades e preços. Orçamento, contagem e legalidade mudam a cada edição.</li>
       <li>Clique em <strong>Salvar</strong> para gravar o deck na LigaMagic, pelo editor do próprio site, sem sair da página. Salvar funciona nos decks que você pode editar na LigaMagic, com a sua conta logada.</li>
     </ol>
-    <p>Para ver a página original do deck, clique em <strong>Ver página original</strong>. Para voltar ao deckbuilder, use o botão flutuante <strong>Deckbuilder Enhancer</strong>. A lista de decks, as coleções e as outras páginas da LigaMagic não mudam.</p>
+    <p>Para ver a página original do deck, clique em <strong>Ver página original</strong>. Para voltar ao deckbuilder, use o botão flutuante <strong>Deckbuilder Enhancer</strong>. Nas outras páginas da LigaMagic, a única mudança é o atalho <strong>Meus Decks</strong> no cabeçalho.</p>
     <p>Quer ver antes de instalar? Experimente a <a href="demo/">demonstração</a> com um deck fictício.</p>
 
     <h2 id="problemas">Se algo não funcionar</h2>
     <ul>
       <li>Recarregue a página do deck depois de instalar ou atualizar a extensão.</li>
       <li>Confira se a extensão está ativada na página de extensões do navegador.</li>
+      <li>No app, confira se o <strong>Android System WebView</strong> está atualizado na Play Store.</li>
       <li>O deckbuilder só aparece na página de um deck (o endereço tem <code>view=dks/deck</code>), não na lista de decks.</li>
       <li>Se o problema continuar, <a href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/issues">abra uma issue no GitHub</a>.</li>
     </ul>
