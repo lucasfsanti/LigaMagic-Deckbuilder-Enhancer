@@ -65,6 +65,8 @@ export interface DeckbuilderRootProps {
   deckFormat?: DeckFormatInfo;
   /** Reads LigaMagic's own deck menu, for the deck bar's "☰" button. */
   readDeckMenu?: () => DeckMenuEntry[];
+  /** In the Android app: the deck menu's "Procurar atualização". */
+  onCheckForAppUpdate?: () => void;
 }
 
 export function DeckbuilderRoot({
@@ -75,6 +77,7 @@ export function DeckbuilderRoot({
   deckName,
   deckFormat,
   readDeckMenu,
+  onCheckForAppUpdate,
 }: DeckbuilderRootProps) {
   const deckId = extractDeckId(new URL(pageUrl));
   const format = deckFormat?.rules ?? NO_FORMAT;
@@ -221,7 +224,7 @@ export function DeckbuilderRoot({
             deck list scrolls. */}
         <header className="lmde-deckbar">
           <h1 className="lmde-visually-hidden">Deckbuilder Enhancer</h1>
-          {readDeckMenu && <DeckMenu readEntries={readDeckMenu} />}
+          {readDeckMenu && <DeckMenu readEntries={readDeckMenu} onCheckForAppUpdate={onCheckForAppUpdate} />}
           <div className="lmde-deckbar__title">
             {deckName && <span className="lmde-deckbar__name">{deckName}</span>}
             {deckFormat && <span className="lmde-deckbar__format">{deckFormat.label}</span>}

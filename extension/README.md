@@ -93,12 +93,14 @@ O endereço é https://lm-deckenhancer.lucasfsanti.dev/ (o endereço antigo, `lu
 - `docs/demo/` — a demonstração offline, gerada por `npm run build:demo`, que só reescreve essa pasta.
 - `docs/privacidade.html` — a política de privacidade.
 
-As capturas são montadas por `scripts/store-assets.mjs` a partir de `store/raw/`: telas tiradas à mão num navegador de verdade, num deck público do LigaMagic ao vivo (o Cloudflare do LigaMagic bloqueia navegadores automatizados), com o nome da conta escondido do cabeçalho. A do menu da carta (`3-menu.jpg`) vem da demonstração, por `node scripts/app-shots.mjs`. Cada uma ganha uma moldura laranja com legenda; as legendas ficam no script. Depois de trocar uma captura ou uma legenda:
+As capturas são montadas por `scripts/store-assets.mjs` a partir de `store/raw/`: telas tiradas à mão num navegador de verdade, num deck público do LigaMagic ao vivo (o Cloudflare do LigaMagic bloqueia navegadores automatizados), com o nome da conta escondido do cabeçalho. A do menu da carta (`3-menu.jpg`) vem da demonstração, por `node scripts/app-shots.mjs`. Cada uma ganha uma moldura laranja com legenda; as legendas ficam em `scripts/lib/store-screenshots.mjs`. Depois de trocar uma captura ou uma legenda:
 
 ```bash
 npm install --no-save playwright
 node scripts/store-assets.mjs
 ```
+
+Quando `screenshot-*.png` ou as legendas (`scripts/lib/store-screenshots.mjs`) mudam na `main`, o workflow **Firefox (capturas)** ([`firefox-capturas.yml`](../.github/workflows/firefox-capturas.yml)) troca as da listagem do Firefox Add-ons, com `scripts/amo-screenshots.mjs`. A Chrome Web Store não tem API para as imagens da listagem: lá, troque-as à mão, no painel.
 
 ## 📦 Publicando nas lojas
 

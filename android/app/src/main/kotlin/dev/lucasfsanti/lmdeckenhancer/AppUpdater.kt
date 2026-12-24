@@ -8,11 +8,11 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import java.io.File
@@ -23,21 +23,26 @@ import java.util.concurrent.Executors
 
 /**
  * Updates the app from GitHub Releases, for those who installed the APK from
- * there (the app isn't on the Play Store). Each time the app comes to the
- * front, at most every [CHECK_INTERVAL_MS], it asks GitHub for the latest
- * release; when that one is newer and carries an APK, the APK is downloaded
- * in the background and the user is asked to install it. Installing closes the
- * app, so it's never done without asking: the deck may have unsaved edits.
+ * there (the app isn't on the Play Store). Each time the app is opened or
+ * comes back to the front, and when the user asks for it (the deck menu's
+ * "Procurar atualização"), it asks GitHub for the latest release; when that
+ * one is newer and carries an APK, the APK is downloaded in the background and
+ * the user is asked to install it. Installing closes the app, so it's never
+ * done without asking: the deck may have unsaved edits. Once asked, coming
+ * back to the app within [ASK_AGAIN_MS] doesn't ask again.
  *
  * Android only takes an update signed with the installed app's key, so this
  * works between the signed APKs the releases carry. Debug builds, a separate
  * app (applicationIdSuffix ".debug") signed with a debug key, never check.
  */
 class AppUpdater(private val activity: ComponentActivity) {
-    private val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val executor = Executors.newSingleThreadExecutor()
     private val folder = File(activity.cacheDir, "updates")
     private var busy = false
+    /** The user asked for the check under way, so its outcome is always told. */
+    private var askedByUser = false
+    /** When the update was last offered (SystemClock.elapsedRealtime), while the app has been open. */
+    private var offeredAt: Long? = null
     private var waitingForPermission: File? = null
 
     /** Back from the "install unknown apps" setting: install if it was allowed. */
@@ -51,39 +56,55 @@ class AppUpdater(private val activity: ComponentActivity) {
         }
     }
 
-    /** Checks for a new version if the last check is old enough. */
-    fun checkIfDue() {
-        if (BuildConfig.DEBUG || busy) return
-        val elapsed = System.currentTimeMillis() - prefs.getLong(KEY_LAST_CHECK, 0)
-        if (elapsed in 0 until CHECK_INTERVAL_MS) return
+    /** The app was opened, or came back to the front. */
+    fun checkOnOpen() {
+        val asked = offeredAt
+        if (BuildConfig.DEBUG || (asked != null && SystemClock.elapsedRealtime() - asked < ASK_AGAIN_MS)) return
+        check()
+    }
+
+    /** "Procurar atualização": says what it finds, a failure or nothing new included. */
+    fun checkForUser() {
+        if (BuildConfig.DEBUG) {
+            toast(R.string.update_debug_build)
+            return
+        }
+        askedByUser = true
+        toast(R.string.update_checking)
+        check()
+    }
+
+    private fun check() {
+        if (busy) return
         busy = true
         executor.execute {
+            var failed = false
             val outcome = try {
                 val release = AppUpdates.newerThan(fetchLatest(), BuildConfig.VERSION_CODE)
-                val found = if (release == null) {
+                if (release == null) {
                     clearDownloads()
                     null
                 } else {
                     release to verify(download(release), release)
                 }
-                // Only a check that went all the way waits for the next interval:
-                // a dropped connection tries again the next time the app comes back.
-                prefs.edit { putLong(KEY_LAST_CHECK, System.currentTimeMillis()) }
-                found
             } catch (error: Exception) {
                 // Offline, GitHub down, an odd APK: never worth crashing the app over.
                 DiagnosticsLog.add("update check: $error")
+                failed = true
                 null
             }
             activity.runOnUiThread {
                 busy = false
-                if (outcome != null && !activity.isFinishing && !activity.isDestroyed) {
-                    val (release, check) = outcome
-                    when (check) {
-                        is ApkCheck.Ready -> offer(release, check.apk)
-                        ApkCheck.OtherKey -> explainOtherKey(release)
-                        ApkCheck.Invalid -> Unit
-                    }
+                val tell = askedByUser
+                askedByUser = false
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                val apk = outcome?.second
+                when {
+                    outcome != null && apk is ApkCheck.Ready -> offer(outcome.first, apk.apk)
+                    outcome != null && apk == ApkCheck.OtherKey -> explainOtherKey(outcome.first)
+                    !tell -> Unit
+                    failed || apk == ApkCheck.Invalid -> toast(R.string.update_check_failed)
+                    else -> toast(activity.getString(R.string.update_none, BuildConfig.VERSION_NAME))
                 }
             }
         }
@@ -94,16 +115,22 @@ class AppUpdater(private val activity: ComponentActivity) {
     }
 
     private fun offer(release: AppRelease, apk: File) {
+        offeredAt = SystemClock.elapsedRealtime()
         AlertDialog.Builder(activity)
             .setTitle(R.string.update_title)
             .setMessage(activity.getString(R.string.update_message, release.version, BuildConfig.VERSION_NAME))
             .setPositiveButton(R.string.update_install) { _, _ -> install(apk) }
             .setNegativeButton(R.string.update_later, null)
-            .setNeutralButton(R.string.update_notes) { _, _ -> ExternalLinks.open(activity, release.pageUrl) }
+            .setNeutralButton(R.string.update_notes) { _, _ ->
+                // Back from reading them, the app offers the update again.
+                offeredAt = null
+                ExternalLinks.open(activity, release.pageUrl)
+            }
             .show()
     }
 
     private fun explainOtherKey(release: AppRelease) {
+        offeredAt = SystemClock.elapsedRealtime()
         AlertDialog.Builder(activity)
             .setTitle(R.string.update_title)
             .setMessage(activity.getString(R.string.update_other_key, release.version))
@@ -264,12 +291,14 @@ class AppUpdater(private val activity: ComponentActivity) {
         }
 
     private fun toast(message: Int) {
+        toast(activity.getString(message))
+    }
+
+    private fun toast(message: String) {
         Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
     }
 
     companion object {
-        private const val PREFS = "updates"
-        private const val KEY_LAST_CHECK = "lastCheck"
-        const val CHECK_INTERVAL_MS = 12L * 60 * 60 * 1000
+        const val ASK_AGAIN_MS = 60L * 60 * 1000
     }
 }

@@ -91,16 +91,17 @@ pela Play Store.
 ## Atualizações
 
 O app instalado pelo APK das releases se atualiza sozinho
-(`AppUpdater.kt`). Cada vez que ele volta para a tela, no máximo a cada 12
-horas, pergunta ao GitHub pela última release
-(`api.github.com/repos/…/releases/latest`). Se ela for mais nova que a
-instalada e tiver um APK, o app:
+(`AppUpdater.kt`). Cada vez que é aberto ou volta para a tela, pergunta ao
+GitHub pela última release (`api.github.com/repos/…/releases/latest`). O item
+**Procurar atualização**, no menu ☰ de um deck, faz o mesmo na hora e diz
+também quando não há nada novo. Se a release for mais nova que a instalada e
+tiver um APK, o app:
 
 1. baixa o APK em segundo plano (algumas centenas de KB);
 2. confere que é este app, numa versão mais nova, assinado com a mesma chave
    do instalado;
-3. pergunta se pode instalar: **Instalar**, **Agora não** (pergunta de novo em
-   12 horas) ou **Novidades** (abre a página da release). A instalação fecha
+3. pergunta se pode instalar: **Instalar**, **Agora não** (pergunta de novo
+   quando o app for reaberto ou voltar para a tela depois de uma hora) ou **Novidades** (abre a página da release). A instalação fecha
    o app, por isso ele sempre pergunta: o deck pode ter alterações não salvas.
 
 Na primeira atualização, o Android pede para permitir que o Deckbuilder

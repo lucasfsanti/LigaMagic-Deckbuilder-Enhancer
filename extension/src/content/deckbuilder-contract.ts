@@ -15,6 +15,8 @@ export interface DeckbuilderMountContext {
   captures: CaptureSource;
   /** Hides the deckbuilder and shows LigaMagic's page ("Ver página original"). */
   showOriginal(): void;
+  /** In the Android app: looks for a new version of the app, which tells the user what it finds. */
+  checkForAppUpdate?: () => void;
 }
 
 export interface MountedDeckbuilder {

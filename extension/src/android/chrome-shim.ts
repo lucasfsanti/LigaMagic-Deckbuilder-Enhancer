@@ -43,6 +43,12 @@ export function resetNativeBridgeForTests(): void {
   bridge = undefined;
 }
 
+/** Asks the app to look for a new version of itself; undefined without the app's bridge. */
+export function appUpdateCheck(): (() => void) | undefined {
+  const native = nativeBridge();
+  return native && (() => void native.request({ op: "app.checkForUpdate" }).catch(() => undefined));
+}
+
 function toKeys(keys: string | string[] | null | undefined): string[] {
   if (keys == null) return [];
   return Array.isArray(keys) ? keys : [keys];
