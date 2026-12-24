@@ -71,8 +71,8 @@ instalar:
      atualiza a versão instalada; instalado assim, o app se atualiza sozinho
      (veja [Atualizações](#atualizações)).
    - **Último código:** na aba Actions, workflow **Android**, abra a última
-     execução e baixe o artefato `ligamagic-deckbuilder-enhancer-vX.Y.Z-debug.apk`, que
-     já vem sem `.zip` (o de mesmo nome sem `.apk` é ele num `.zip`). O app de
+     execução e baixe o artefato `ligamagic-deckbuilder-enhancer-vX.Y.Z-debug-N.apk`
+     (N é o número da execução), que já vem sem `.zip` (o de mesmo nome sem `.apk` é ele num `.zip`). O app de
      debug se chama **Deckbuilder Enhancer (debug)**, tem o ícone roxo com a
      faixa "DEV" e é instalado ao lado do app das releases, com os próprios
      dados (e o próprio login no LigaMagic). Com a chave de debug cadastrada nos secrets (veja

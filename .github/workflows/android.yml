@@ -101,12 +101,13 @@ jobs:
           ./gradlew assembleDebug
           rm -f "$RUNNER_TEMP/debug.keystore"
 
-      # A versão do app é a de extension/package.json (app/build.gradle.kts).
-      - name: Pôr a versão no nome do APK de debug
+      # A versão do app é a de extension/package.json (app/build.gradle.kts); o
+      # número da execução diferencia os builds de uma mesma versão.
+      - name: Pôr a versão e o número da execução no nome do APK de debug
         id: debug
         if: env.TAG == ''
         run: |
-          name="ligamagic-deckbuilder-enhancer-v$(node -p "require('./extension/package.json').version")-debug"
+          name="ligamagic-deckbuilder-enhancer-v$(node -p "require('./extension/package.json').version")-debug-$GITHUB_RUN_NUMBER"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$name.apk"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "apk=$RUNNER_TEMP/$name.apk" >> "$GITHUB_OUTPUT"
