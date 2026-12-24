@@ -8,22 +8,29 @@
  * layout changes with the screen, so the room is measured, and the fullest
  * of these that fits is shown:
  *
- * 1. full: LigaMagic's logo, then the link with its icon;
+ * 1. full, on large screens only: LigaMagic's logo, then the link with its icon;
  * 2. symbol: only LigaMagic's "L", still the home link, in the logo's place;
  * 3. compact: the "L", then the link as its icon alone, the extension's logo;
  * 4. row: the logo as it was, the link on a row at the end of the header.
  */
 
 export const HEADER_LINK_HOST_ID = "lmde-my-decks";
+/** The user's own deck list; without `myown`, `dks/decks` lists everyone's decks. */
 export const MY_DECKS_URL = "https://www.ligamagic.com.br/?view=dks/decks&myown=1";
 const LOGIN_URL = "https://www.ligamagic.com.br/?view=logar";
 const HOME_URL = "https://www.ligamagic.com.br/";
 
 /** Between the links and the header's controls. */
-const GAP = 6;
+const GAP = 12;
 /** Between the logo and the link. */
 const LOGO_GAP = 10;
-/** How far left of its place the logo may start, for the link to fit before the search box. */
+/** From this width on, LigaMagic shows its desktop header. */
+const LARGE_SCREEN = 992;
+/**
+ * How far left of its place the logo may start on a large screen, for the
+ * link to fit before the search box. Never on a small one: the menu button
+ * is there, and it isn't among the header's elements that can be measured.
+ */
 const MAX_SHIFT = 60;
 
 // The wordmark is hidden in place, so the header keeps its layout.
@@ -43,7 +50,7 @@ a:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .home, svg { display: block; flex: none; }
 .decks { display: flex; align-items: center; gap: 6px; }
 .decks { font: 600 14px/20px "Open Sans", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; white-space: nowrap; }
-.decks:hover span, .decks[aria-current] span { text-decoration: underline; text-underline-offset: 3px; }
+.decks:hover span { text-decoration: underline; text-underline-offset: 3px; }
 :host([data-placement="row"]) nav { display: flex; justify-content: center; }
 :host([data-placement="full"]) .home, :host([data-placement="row"]) .home { display: none; }
 :host([data-placement="compact"]) .decks span { display: none; }
@@ -72,8 +79,8 @@ export type Placement = { kind: (typeof FITTED)[number]; left: number; top: numb
 
 /**
  * The fullest version that fits, `widths` counted from the logo's left edge:
- * starting there or, short of room, a little before it; inside the header
- * and touching none of its controls.
+ * inside the header, touching none of its controls, and starting in the
+ * logo's place or, on a large screen short of room, a little before it.
  */
 export function placeLink(
   header: Box,
@@ -81,25 +88,25 @@ export function placeLink(
   controls: Box[],
   widths: Record<(typeof FITTED)[number], number>,
   height: number,
+  large: boolean,
 ): Placement {
   if (!logo) return { kind: "row" };
   const top = (logo.top + logo.bottom - height) / 2;
   const bottom = top + height;
   if (top < header.top || bottom > header.bottom) return { kind: "row" };
   for (const kind of FITTED) {
-    for (let left = logo.left; left >= logo.left - MAX_SHIFT; left -= 2) {
+    if (kind === "full" && !large) continue;
+    for (let shift = 0; shift <= (large ? MAX_SHIFT : 0); shift += 2) {
+      const left = logo.left - shift;
       const right = left + widths[kind];
-      if (left < header.left + GAP || right > header.right - GAP) continue;
-      const blocked = controls.some((c) => c.right + GAP > left && c.left - GAP < right && c.bottom > top && c.top < bottom);
+      // In its own place, the logo is as close to what precedes it as LigaMagic put it.
+      const before = shift > 0 ? GAP : 0;
+      if (left < header.left + before || right > header.right - GAP) continue;
+      const blocked = controls.some((c) => c.right + before > left && c.left - GAP < right && c.bottom > top && c.top < bottom);
       if (!blocked) return { kind, left, top };
     }
   }
   return { kind: "row" };
-}
-
-/** The user's own deck list; without `myown`, `dks/decks` lists everyone's decks. */
-export function isMyDecksPage(url: URL): boolean {
-  return url.searchParams.get("view") === "dks/decks" && url.searchParams.get("myown") === "1";
 }
 
 function isVisible(el: Element, box: Box): boolean {
@@ -139,7 +146,7 @@ export interface HeaderLink {
 }
 
 /** Adds the link; on a page without LigaMagic's header, does nothing. */
-export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefined {
+export function createHeaderLink(doc: Document): HeaderLink | undefined {
   const header = doc.getElementById("main-header");
   const view = doc.defaultView;
   if (!header || !view || doc.getElementById(HEADER_LINK_HOST_ID)) return undefined;
@@ -158,8 +165,6 @@ export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefine
   pageStyle.id = PAGE_STYLE_ID;
   pageStyle.textContent = PAGE_CSS;
   (doc.head ?? doc.documentElement).append(pageStyle);
-  const current = isMyDecksPage(url);
-  if (current) link.setAttribute("aria-current", "page");
   header.append(host);
 
   function place(): void {
@@ -190,6 +195,7 @@ export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefine
       visibleControls(header!, host, logo),
       widths,
       resting.height,
+      view!.innerWidth >= LARGE_SCREEN,
     );
     host.dataset.placement = placement.kind;
     if (placement.kind === "row") {

@@ -6,8 +6,18 @@ const LINK_ID = "lmde-my-decks";
 const DECK_URL = "https://www.ligamagic.com.br/?view=dks/deck&id=99002";
 const MY_DECKS_URL = "https://www.ligamagic.com.br/?view=dks/decks&myown=1";
 
-// Stand-ins for headers of other shapes; LigaMagic's phone header is not
-// recorded, so these cover a roomy one and one with no room by the logo.
+// LigaMagic's phone header, laid out from a screenshot of the app (384px wide):
+// the menu button right before the logo, outside the header's own elements.
+const appHeader = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}
+  #main-header{background:#ff5a00;height:100px;position:relative} #main-header>*,#menu-button{position:absolute}
+  .l-header-logo{left:46px;top:12px} .l-header-logo img{display:block;width:72px;height:30px} i{top:14px;height:22px;background:#fff8}
+  #menu-button{left:10px;top:18px;width:24px;height:18px;background:repeating-linear-gradient(#fff 0 3px,transparent 3px 7px)}
+  input{left:10px;top:53px;width:364px;height:40px;box-sizing:border-box}</style></head>
+  <body><header id="main-header"><div class="l-header-logo"><a href="/?view=home"><img src="//www.lmcorp.com.br/arquivos/img/assets/logo_tcg_1.png"></a></div>
+  <i style="left:220px;width:22px"></i><i style="left:253px;width:16px"></i><i style="left:284px;width:22px"></i><i style="left:334px;width:22px"></i><input></header>
+  <a id="menu-button"></a><main>Meus decks</main></body></html>`;
+const APP_URL = `${UNRELATED_URL}&header=app`;
+// Stand-ins for tighter headers.
 const phoneHeader = (icons, logoWidth = 90) => `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}
   #main-header{background:#ff5a00} .bar{display:flex;align-items:center;height:56px;padding:0 8px;gap:8px}
   .bar i{width:32px;height:32px;background:#fff8;display:block} .bar .icons{margin-left:auto;display:flex;gap:8px}
@@ -31,7 +41,7 @@ const { context, errors } = await launchWithFixtures({
     [UNRELATED_URL]: ligaMagicShell("Fórum"),
     [MY_DECKS_URL]: ligaMagicShell("Meus decks"),
     [REAL_URL]: realHeader,
-    [phoneUrl(3)]: phoneHeader(3),
+    [APP_URL]: appHeader,
     [phoneUrl(4)]: phoneHeader(4),
     [phoneUrl(6)]: phoneHeader(6),
     [phoneUrl(8)]: phoneHeader(8, 40),
@@ -48,7 +58,7 @@ const inspect = (page) =>
     const row = host.dataset.placement === "row";
     const r = (row ? link : host.shadowRoot.querySelector("nav")).getBoundingClientRect();
     const at = link.getBoundingClientRect();
-    const covered = [...document.querySelectorAll("#main-header a, #main-header input, #main-header i, #main-header svg")].filter((el) => {
+    const covered = [...document.querySelectorAll("#menu-button, #main-header a, #main-header input, #main-header i, #main-header svg")].filter((el) => {
       if (logo?.contains(el)) return false;
       const b = el.getBoundingClientRect();
       return b.width && b.height && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
@@ -65,7 +75,6 @@ const inspect = (page) =>
       text: link.querySelector("span").getClientRects().length > 0,
       clickable: document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) === host,
       onScreen: r.left >= 0 && r.right <= innerWidth && r.top >= header.top && r.bottom <= header.bottom,
-      current: link.getAttribute("aria-current"),
     };
   }, LINK_ID);
 const good = (s) => s && s.logo && s.text === (s.placement !== "compact") && s.covered === 0 && s.clickable && s.onScreen;
@@ -74,7 +83,7 @@ const cases = [
   ["desktop", UNRELATED_URL, 1568, "full"],
   ["LigaMagic's own header", REAL_URL, 1568, "full"],
   ["narrow desktop", UNRELATED_URL, 1000, "full"],
-  ["phone", phoneUrl(3), 412, "full"],
+  ["LigaMagic's phone header", APP_URL, 384, "symbol"],
   ["phone with less room", phoneUrl(4), 412, "symbol"],
   ["phone with little room", phoneUrl(6), 412, "compact"],
   ["phone with no room", phoneUrl(8), 412, "row"],
@@ -100,7 +109,7 @@ report.check("in the same place on the original page", good(original) && origina
 await deck.locator(`#${LINK_ID} .decks`).click();
 await deck.waitForURL(MY_DECKS_URL);
 await deck.waitForTimeout(300);
-report.check("a click opens Meus Decks, where the link is marked", (await inspect(deck))?.current === "page", deck.url());
+report.check("a click opens Meus Decks, where the link still shows", good(await inspect(deck)), deck.url());
 
 await context.close();
 report.finish(errors);

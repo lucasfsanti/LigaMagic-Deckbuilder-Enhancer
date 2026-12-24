@@ -130,7 +130,7 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
 /** The link is an extra: if LigaMagic's header breaks it, the deckbuilder still runs. */
 function addHeaderLink({ doc, url }: ContentScriptDeps): HeaderLink | undefined {
   try {
-    return createHeaderLink(doc, url);
+    return createHeaderLink(doc);
   } catch (error) {
     console.error("LigaMagic Deckbuilder Enhancer: failed to add the Meus Decks link", error);
     return undefined;
