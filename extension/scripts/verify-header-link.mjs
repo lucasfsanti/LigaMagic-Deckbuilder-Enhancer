@@ -8,10 +8,10 @@ const MY_DECKS_URL = "https://www.ligamagic.com.br/?view=dks/decks&myown=1";
 
 // Stand-ins for headers of other shapes; LigaMagic's phone header is not
 // recorded, so these cover a roomy one and one with no room by the logo.
-const phoneHeader = (icons) => `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}
+const phoneHeader = (icons, logoWidth = 90) => `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}
   #main-header{background:#ff5a00} .bar{display:flex;align-items:center;height:56px;padding:0 8px;gap:8px}
   .bar i{width:32px;height:32px;background:#fff8;display:block} .bar .icons{margin-left:auto;display:flex;gap:8px}
-  .l-header-logo{width:90px;height:32px;background:#fff} .search input{box-sizing:border-box;width:100%;height:36px}</style></head>
+  .bar>*,.bar i{flex:none} .l-header-logo{width:${logoWidth}px;height:32px;background:#fff8} .search input{box-sizing:border-box;width:100%;height:36px}</style></head>
   <body><header id="main-header"><div class="bar"><i></i><div class="l-header-logo"><span class="mark"></span></div><div class="icons">${"<i></i>".repeat(icons)}</div></div>
   <div class="search"><input></div></header><main>Fórum</main></body></html>`;
 // The header bar as LigaMagic serves it, with the layout of its desktop page
@@ -22,8 +22,7 @@ const realHeader = `<!doctype html><html><head><meta charset="utf-8"><style>body
   .l-header-search-form{display:flex;width:460px;height:32px} .l-header-topbar .row,.dropdown{display:flex;gap:8px;align-items:center}</style></head>
   <body><header id="main-header">${fixture("ligamagic-header-logged-out.html")}</header><main>Fórum</main></body></html>`;
 const REAL_URL = `${UNRELATED_URL}&header=real`;
-const PHONE_URL = `${UNRELATED_URL}&phone=1`;
-const TIGHT_URL = `${UNRELATED_URL}&phone=2`;
+const phoneUrl = (icons) => `${UNRELATED_URL}&phone=${icons}`;
 
 const report = createReport("verify-header-link");
 const { context, errors } = await launchWithFixtures({
@@ -32,8 +31,10 @@ const { context, errors } = await launchWithFixtures({
     [UNRELATED_URL]: ligaMagicShell("Fórum"),
     [MY_DECKS_URL]: ligaMagicShell("Meus decks"),
     [REAL_URL]: realHeader,
-    [PHONE_URL]: phoneHeader(3),
-    [TIGHT_URL]: phoneHeader(6),
+    [phoneUrl(3)]: phoneHeader(3),
+    [phoneUrl(4)]: phoneHeader(4),
+    [phoneUrl(6)]: phoneHeader(6),
+    [phoneUrl(8)]: phoneHeader(8, 40),
   },
 });
 
@@ -59,21 +60,24 @@ const inspect = (page) =>
       top: Math.round(r.top),
       headerHeight: header.height,
       covered,
-      // The wordmark and the symbol: exactly one of them shows, linking home.
-      logo: getComputedStyle(logo.querySelector("a, .mark")).visibility === "hidden" ? !row && home.getClientRects().length > 0 && home.href === (logo.querySelector("a")?.href ?? "https://www.ligamagic.com.br/") : row,
+      // The whole logo or the symbol, one of them alone, linking home.
+      logo: getComputedStyle(logo.querySelector("a, .mark")).visibility === "hidden" ? /symbol|compact/.test(host.dataset.placement) && home.getClientRects().length > 0 && home.href === (logo.querySelector("a")?.href ?? "https://www.ligamagic.com.br/") : /full|row/.test(host.dataset.placement),
+      text: link.querySelector("span").getClientRects().length > 0,
       clickable: document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) === host,
       onScreen: r.left >= 0 && r.right <= innerWidth && r.top >= header.top && r.bottom <= header.bottom,
       current: link.getAttribute("aria-current"),
     };
   }, LINK_ID);
-const good = (s) => s && s.logo && s.covered === 0 && s.clickable && s.onScreen;
+const good = (s) => s && s.logo && s.text === (s.placement !== "compact") && s.covered === 0 && s.clickable && s.onScreen;
 
 const cases = [
-  ["desktop", UNRELATED_URL, 1568, "logo"],
-  ["LigaMagic's own header", REAL_URL, 1568, "logo"],
-  ["narrow desktop", UNRELATED_URL, 1000, "logo"],
-  ["phone", PHONE_URL, 412, "logo"],
-  ["phone with no room by the logo", TIGHT_URL, 412, "row"],
+  ["desktop", UNRELATED_URL, 1568, "full"],
+  ["LigaMagic's own header", REAL_URL, 1568, "full"],
+  ["narrow desktop", UNRELATED_URL, 1000, "full"],
+  ["phone", phoneUrl(3), 412, "full"],
+  ["phone with less room", phoneUrl(4), 412, "symbol"],
+  ["phone with little room", phoneUrl(6), 412, "compact"],
+  ["phone with no room", phoneUrl(8), 412, "row"],
 ];
 for (const [label, url, width, expected] of cases) {
   const page = await openPage(context, url);
