@@ -2182,6 +2182,11 @@ input[type="number"] {
   border-bottom: 0;
 }
 
+/* The app's own entry, apart from LigaMagic's. */
+.lmde-deck-menu__item--app {
+  border-top: 3px solid var(--lmde-line);
+}
+
 .lmde-deck-menu__sub {
   background: var(--lmde-bg);
   border-bottom: 1px solid var(--lmde-line);
