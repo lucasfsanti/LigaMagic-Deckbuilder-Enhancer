@@ -101,11 +101,20 @@ jobs:
           ./gradlew assembleDebug
           rm -f "$RUNNER_TEMP/debug.keystore"
 
+      # A versão do app é a de extension/package.json (app/build.gradle.kts).
+      - name: Pôr a versão no nome do APK de debug
+        id: debug
+        if: env.TAG == ''
+        run: |
+          name="ligamagic-deckbuilder-enhancer-v$(node -p "require('./extension/package.json').version")-debug"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@v4
         if: env.TAG == ''
         with:
-          name: deckbuilder-enhancer-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.debug.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.debug.outputs.name }}.apk
           if-no-files-found: error
 
       - name: APK de release assinado
