@@ -243,7 +243,7 @@ extension/           a extensão em si — código-fonte, testes, scripts de bui
   demo/               página da demonstração offline
   src/android/        o que o app Android põe no lugar das APIs de extensão (chrome.storage, mensagens, fetch do Scryfall)
 android/             o app Android: WebView com o LigaMagic e o script da extensão injetado em cada página
-docs/                o site publicado pelo GitHub Pages: página da extensão, demonstração e política de privacidade
+docs/                o site, publicado no GitHub Pages a cada release: página da extensão, demonstração e política de privacidade
 ```
 
 ### 🧪 Testes e verificação

@@ -5,7 +5,8 @@
 # junto com public/manifest.json). O workflow cria a tag vX.Y.Z, roda o
 # typecheck e os testes, gera os pacotes e cria a release com eles. Depois,
 # o workflow Lojas (stores.yml) envia a versão às lojas, a menos que a
-# release seja um rascunho: aí o envio acontece quando você a publicar.
+# release seja um rascunho: aí o envio acontece quando você a publicar. O site
+# (pages.yml) também só é publicado aqui, com o docs/ da versão.
 name: Release
 
 on:
@@ -88,7 +89,7 @@ jobs:
             echo
             echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
             echo
-            echo "Em seguida: o envio às lojas (workflow Lojas), o APK do app Android (workflow Android) e o XPI do Firefox (workflow Firefox (XPI))."
+            echo "Em seguida: o envio às lojas (workflow Lojas), o APK do app Android (workflow Android), o XPI do Firefox (workflow Firefox (XPI)) e o site (workflow Site)."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # O APK assinado do app Android, anexado à release. Num rascunho, ele é gerado
@@ -118,3 +119,17 @@ jobs:
     with:
       tag: ${{ needs.release.outputs.tag }}
     secrets: inherit
+
+  # O site, depois do APK, para onde o botão de download dele leva. Num
+  # rascunho, ele é publicado quando a release for publicada.
+  site:
+    needs: [release, android]
+    if: ${{ !inputs.draft }}
+    permissions:
+      actions: write
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ needs.release.outputs.tag }}

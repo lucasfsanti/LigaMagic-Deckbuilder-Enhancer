@@ -84,7 +84,9 @@ node scripts/render-icons.mjs
 
 ### Site público
 
-O GitHub Pages publica a pasta `docs/` da `main` em https://lm-deckenhancer.lucasfsanti.dev/ (o domínio está em `docs/CNAME`; o endereço antigo, `lucasfsanti.github.io/LigaMagic-Deckbuilder-Enhancer/`, redireciona para ele):
+O workflow **Site** ([`pages.yml`](../.github/workflows/pages.yml)) publica a pasta `docs/` no GitHub Pages quando sai uma versão, com o `docs/` da tag dela, para o site não descrever o que ainda não dá para baixar. Um merge na `main` não muda o site; para corrigi-lo entre versões, rode **Actions → Site → Run workflow** na `main`. Isso exige **Settings → Pages → Source: GitHub Actions**, onde também fica o domínio.
+
+O endereço é https://lm-deckenhancer.lucasfsanti.dev/ (o endereço antigo, `lucasfsanti.github.io/LigaMagic-Deckbuilder-Enhancer/`, redireciona para ele):
 
 - `docs/index.html` — a página da extensão, escrita à mão, com as meta tags de SEO, Open Graph e os dados estruturados (`SoftwareApplication` e `FAQPage`). Ao mudar uma funcionalidade, atualize o texto, o JSON-LD e a `lastmod` de `docs/sitemap.xml`.
 - `docs/assets/` — capturas, imagem de compartilhamento e ícones, gerados de `store/raw/` por `node scripts/site-assets.mjs` (Playwright, como `store-assets.mjs`). Das telas do app, `app-decks.jpg` e `app-lista.jpg` são capturas do próprio app, sem o nome da conta nem anúncios; `app-grade.jpg` e `app-carta.jpg` saem da demonstração, por `node scripts/app-shots.mjs`.
@@ -121,7 +123,7 @@ Antes de cada envio, suba a versão em `package.json` e em `public/manifest.json
 1. Suba a versão em `package.json` (e no `package-lock.json`, com `npm version <x.y.z> --no-git-tag-version`) e em `public/manifest.json`, num PR, e faça o merge na `main`. A `main` só aceita mudanças por PR, então o workflow não sobe a versão sozinho.
 2. Em **Actions → Release → Run workflow**, rode na branch `main`. Marque "rascunho" para revisar a release antes de publicar.
 
-O workflow [`release.yml`](../.github/workflows/release.yml) confere que as duas versões batem e que ela ainda não foi publicada, roda o typecheck e os testes, executa `npm run package`, cria a tag `vX.Y.Z` e a release com os três zips. O texto da release vem de [`.github/release-notes.md`](../.github/release-notes.md), com `{{VERSION}}` trocado pela versão, seguido da lista de PRs desde a release anterior. Em seguida, o workflow [`stores.yml`](../.github/workflows/stores.yml) envia a versão às lojas (veja abaixo), o [`android.yml`](../.github/workflows/android.yml) anexa o APK do app Android e o [`firefox-xpi.yml`](../.github/workflows/firefox-xpi.yml) anexa o XPI do Firefox. Se a release foi criada como rascunho, isso tudo acontece quando você a publica.
+O workflow [`release.yml`](../.github/workflows/release.yml) confere que as duas versões batem e que ela ainda não foi publicada, roda o typecheck e os testes, executa `npm run package`, cria a tag `vX.Y.Z` e a release com os três zips. O texto da release vem de [`.github/release-notes.md`](../.github/release-notes.md), com `{{VERSION}}` trocado pela versão, seguido da lista de PRs desde a release anterior. Em seguida, o workflow [`stores.yml`](../.github/workflows/stores.yml) envia a versão às lojas (veja abaixo), o [`android.yml`](../.github/workflows/android.yml) anexa o APK do app Android e o [`firefox-xpi.yml`](../.github/workflows/firefox-xpi.yml) anexa o XPI do Firefox. Depois do APK, o [`pages.yml`](../.github/workflows/pages.yml) publica o site. Se a release foi criada como rascunho, isso tudo acontece quando você a publica.
 
 ## 🔄 Atualizações de quem instala pelo GitHub
 
