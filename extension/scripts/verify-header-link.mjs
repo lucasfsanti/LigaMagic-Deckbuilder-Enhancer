@@ -25,7 +25,7 @@ const phoneHeader = (icons, logoWidth = 90) => `<!doctype html><html><head><meta
   <body><header id="main-header"><div class="bar"><i></i><div class="l-header-logo"><span class="mark"></span></div><div class="icons">${"<i></i>".repeat(icons)}</div></div>
   <div class="search"><input></div></header><main>Fórum</main></body></html>`;
 // The header bar as LigaMagic serves it, with the layout of its desktop page
-// (extension/store/raw/1-lista.jpg) in place of its stylesheet.
+// (extension/store/raw/1-lista.webp) in place of its stylesheet.
 const realHeader = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:13px sans-serif}
   #main-header{background:#ff5a00;height:103px} .container{width:940px;margin:auto;display:flex;position:relative;height:62px;align-items:center}
   .container>div:first-child{display:flex;align-items:center} .l-header-logo{margin-right:80px} .l-header-logo img{display:block;width:72px;height:30px}

@@ -87,11 +87,11 @@ node scripts/render-icons.mjs
 O GitHub Pages publica a pasta `docs/` da `main` em https://lm-deckenhancer.lucasfsanti.dev/ (o domínio está em `docs/CNAME`; o endereço antigo, `lucasfsanti.github.io/LigaMagic-Deckbuilder-Enhancer/`, redireciona para ele):
 
 - `docs/index.html` — a página da extensão, escrita à mão, com as meta tags de SEO, Open Graph e os dados estruturados (`SoftwareApplication` e `FAQPage`). Ao mudar uma funcionalidade, atualize o texto, o JSON-LD e a `lastmod` de `docs/sitemap.xml`.
-- `docs/assets/` — capturas, imagem de compartilhamento e ícones, gerados de `store/raw/` por `node scripts/site-assets.mjs` (Playwright, como `store-assets.mjs`). As telas do app (`app-*.jpg`) saem da demonstração, em tamanho de celular, por `node scripts/app-shots.mjs`.
+- `docs/assets/` — capturas, imagem de compartilhamento e ícones, gerados de `store/raw/` por `node scripts/site-assets.mjs` (Playwright, como `store-assets.mjs`). Das telas do app, `app-decks.jpg` e `app-lista.jpg` são capturas do próprio app, sem o nome da conta nem anúncios; `app-grade.jpg` e `app-carta.jpg` saem da demonstração, por `node scripts/app-shots.mjs`.
 - `docs/demo/` — a demonstração offline, gerada por `npm run build:demo`, que só reescreve essa pasta.
 - `docs/privacidade.html` — a política de privacidade.
 
-As capturas são montadas por `scripts/store-assets.mjs` a partir de `store/raw/`: telas tiradas à mão num navegador de verdade, num deck público do LigaMagic ao vivo (o Cloudflare do LigaMagic bloqueia navegadores automatizados), com o nome da conta escondido do cabeçalho. Cada uma ganha uma moldura laranja com legenda; as legendas ficam no script. Depois de trocar uma captura ou uma legenda:
+As capturas são montadas por `scripts/store-assets.mjs` a partir de `store/raw/`: telas tiradas à mão num navegador de verdade, num deck público do LigaMagic ao vivo (o Cloudflare do LigaMagic bloqueia navegadores automatizados), com o nome da conta escondido do cabeçalho. A do menu da carta (`3-menu.jpg`) vem da demonstração, por `node scripts/app-shots.mjs`. Cada uma ganha uma moldura laranja com legenda; as legendas ficam no script. Depois de trocar uma captura ou uma legenda:
 
 ```bash
 npm install --no-save playwright

@@ -99,6 +99,7 @@
         "url": "https://lm-deckenhancer.lucasfsanti.dev/#app",
         "downloadUrl": "https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer/releases/latest",
         "screenshot": [
+          "https://lm-deckenhancer.lucasfsanti.dev/assets/app-decks.jpg",
           "https://lm-deckenhancer.lucasfsanti.dev/assets/app-lista.jpg",
           "https://lm-deckenhancer.lucasfsanti.dev/assets/app-grade.jpg",
           "https://lm-deckenhancer.lucasfsanti.dev/assets/app-carta.jpg"
@@ -289,7 +290,7 @@
     .btn-line { color: var(--primary-strong); border-color: var(--primary-strong); }
     .btn-line:hover { background: #ffe9dc; }
     .app-note { font-size: .92rem; color: var(--text-soft); max-width: 75ch; margin-bottom: 2.4rem; }
-    .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 270px)); justify-content: center; gap: 2rem; }
+    .phones { display: grid; grid-template-columns: repeat(4, minmax(0, 270px)); justify-content: center; gap: 1.5rem; }
     .phones figure { margin: 0; }
     .phones img { border: 8px solid #212529; border-radius: 28px; box-shadow: 0 14px 34px rgba(0,0,0,.18); }
     .phones figcaption { text-align: center; }
@@ -419,8 +420,8 @@
           <a class="btn btn-ghost" href="https://github.com/lucasfsanti/LigaMagic-Deckbuilder-Enhancer">Código no GitHub</a>
         </div>
         <p class="note">Grátis, de código aberto e sem cadastro. Extensão e app não oficiais.</p>
-        <img class="hero-shot" src="assets/shot-lista.jpg" width="1554" height="731" fetchpriority="high"
-          alt="Deckbuilder da extensão sobre um deck de Commander na LigaMagic: carta em destaque, curva de mana, cartas agrupadas por tipo com custo e preço, e rodapé com valor total, 99 de 99 cartas e nenhuma carta ilegal">
+        <img class="hero-shot" src="assets/shot-lista.jpg" width="2000" height="932" fetchpriority="high"
+          alt="Deckbuilder da extensão sobre um deck de Commander na LigaMagic: cabeçalho do site com o atalho Meus Decks, valor de R$499,90 e deck válido, comandante em destaque, curva de mana e cartas agrupadas por cor, com custo e preço">
       </div>
     </section>
 
@@ -463,7 +464,7 @@
     <section aria-labelledby="h-telas">
       <div class="wrap">
         <h2 id="h-telas">Veja a extensão em ação</h2>
-        <p class="section-intro">Capturas de um deck público de Commander na LigaMagic com a extensão instalada.</p>
+        <p class="section-intro">O deckbuilder em decks de Commander, no computador.</p>
 
         <div class="split">
           <div>
@@ -471,9 +472,9 @@
             <p>Troque a lista compacta pela grade para ver o deck como na mesa. Passe o mouse sobre uma carta e ela aparece grande na coluna ao lado, junto com os gráficos.</p>
           </div>
           <figure>
-            <img src="assets/shot-visual.jpg" width="1554" height="731" loading="lazy" decoding="async"
-              alt="Visão em grade da extensão: miniaturas com a arte das cartas agrupadas por tipo, ao lado da prévia grande da carta e dos gráficos">
-            <figcaption>Cartas em grade, agrupadas por tipo.</figcaption>
+            <img src="assets/shot-visual.jpg" width="2000" height="932" loading="lazy" decoding="async"
+              alt="Visão em grade da extensão: miniaturas com a arte das cartas agrupadas por cor, ao lado da prévia grande da carta e dos gráficos">
+            <figcaption>Cartas em grade, agrupadas por cor.</figcaption>
           </figure>
         </div>
 
@@ -490,7 +491,7 @@
             </ul>
           </div>
           <figure>
-            <img src="assets/shot-menu.jpg" width="1554" height="731" loading="lazy" decoding="async"
+            <img src="assets/shot-menu.jpg" width="2000" height="932" loading="lazy" decoding="async"
               alt="Menu de uma carta aberto no deckbuilder, com opções para mudar a quantidade, mover de zona, copiar o nome, abrir na LigaMagic ou no Scryfall e excluir">
             <figcaption>O menu "⋮" de uma carta.</figcaption>
           </figure>
@@ -502,7 +503,7 @@
             <p>Agrupe por cor ou por custo de mana e olhe o gráfico de curva ao lado: picos e vazios ficam óbvios sem contar cartas na mão.</p>
           </div>
           <figure>
-            <img src="assets/shot-cor.jpg" width="1554" height="731" loading="lazy" decoding="async"
+            <img src="assets/shot-cor.jpg" width="2000" height="932" loading="lazy" decoding="async"
               alt="Deck agrupado por cor na extensão, com o gráfico de curva de mana e de cores na coluna lateral">
             <figcaption>Cartas agrupadas por cor.</figcaption>
           </figure>
@@ -527,8 +528,13 @@
         <p class="app-note">Para Android 8.0 ou mais novo. O app não está na Play Store: na página do GitHub, baixe o arquivo que termina em <strong>.apk</strong>. O login com Google ou Facebook não funciona dentro do app; entre com e-mail e senha. App não oficial, sem afiliação com a LigaMagic.</p>
         <div class="phones" role="group" aria-label="Telas do deckbuilder no celular" tabindex="0">
           <figure>
+            <img src="assets/app-decks.jpg" width="768" height="1560" loading="lazy" decoding="async"
+              alt="App aberto em Meus Decks, com o cabeçalho da LigaMagic, o atalho para Meus Decks e os decks com formato, preço e cores">
+            <figcaption>O app abre direto em Meus Decks.</figcaption>
+          </figure>
+          <figure>
             <img src="assets/app-lista.jpg" width="768" height="1560" loading="lazy" decoding="async"
-              alt="Deckbuilder no celular: barra com o nome do deck, valor de R$443,87, validação e o botão de salvar, e as cartas em lista com custo e preço">
+              alt="Deck aberto no app: cabeçalho da LigaMagic, barra com o nome do deck, valor de R$499,90, validação e o botão de salvar, e as cartas em lista com custo e preço">
             <figcaption>O deck em lista, com valor e validação sempre à vista.</figcaption>
           </figure>
           <figure>
