@@ -54,7 +54,7 @@ const chrome = await deck.evaluate((id) => {
 report.check("LigaMagic's header stays visible, above the deckbuilder", chrome.headerVisible && chrome.hostBelowHeader, JSON.stringify(chrome));
 report.check("LigaMagic's content is hidden in place, deckbuilder after it", chrome.mainHidden && chrome.hostAfterMain);
 report.check("the page keeps scrolling", chrome.overflow === "");
-report.check("nothing is added to LigaMagic's header", !chrome.headerText.includes("Deckbuilder Enhancer"));
+report.check("the deckbuilder's own controls stay out of LigaMagic's header", !chrome.headerText.includes("Deckbuilder Enhancer"));
 
 // The header's own dropdowns open over the deckbuilder.
 await deck.locator("#main-header .account").hover();
@@ -314,7 +314,7 @@ for (const [label, url] of [["the deck list (dks/decks)", DECK_LIST_URL], ["a co
   const other = await openPage(context, url);
   await other.waitForTimeout(1000);
   report.check(
-    `nothing injected on ${label}`,
+    `no deckbuilder on ${label}`,
     await other.evaluate(() => !document.getElementById("commander-500-deckbuilder-root") && !document.getElementById("commander-500-open-button")),
   );
   report.check(`ui.js not loaded on ${label}`, other.uiRequests.length === 0);

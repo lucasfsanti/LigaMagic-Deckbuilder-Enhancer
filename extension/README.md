@@ -193,6 +193,7 @@ node scripts/verify-in-page-lifecycle.mjs  # duas abas com decks diferentes, "Ve
 node scripts/verify-drag.mjs      # um arraste real com o ponteiro entre zonas
 node scripts/verify-drag-scroll.mjs   # arrastar e rolar a página no meio: o destaque e a soltura seguem o ponteiro
 node scripts/verify-zone-collapse.mjs      # recolher/expandir zonas, soltar numa zona recolhida
+node scripts/verify-header-link.mjs  # atalho "Meus Decks" no cabeçalho do LigaMagic, em várias larguras
 node scripts/verify-header-and-gap-preview.mjs  # cabeçalho das zonas e prévia de espaço ao arrastar
 node scripts/verify-reapply-sort.mjs  # ordem manual por arraste: "Ordenar por" mostra "Ordem manual", e escolher de novo a ordenação ativa (mouse, teclado, menu "Exibição" do celular) reordena
 node scripts/verify-mana-cost-and-filter.mjs    # ícones de custo de mana e filtro universal

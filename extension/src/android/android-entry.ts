@@ -11,7 +11,7 @@ import { startContentScript, type RunningContentScript } from "../content/conten
 import { handleRequest } from "../background/service-worker";
 import { ChromeLocalStore } from "../lib/scryfall/cache";
 import type { DeckbuilderUiModule } from "../content/deckbuilder-contract";
-import { detectLigaMagicPage } from "../content/page-detection";
+import { isLigaMagicHost } from "../content/page-detection";
 import { setMessageHandler } from "./chrome-shim";
 
 const STARTED_MARKER = "__ligamagicDeckbuilderEnhancer";
@@ -24,9 +24,9 @@ export function startInPage(win: Window): Promise<RunningContentScript | undefin
     isTopFrame = false;
   }
   if (!isTopFrame) return undefined;
-  // The app injects into LigaMagic's origins only; past that, the same
-  // pages as the content script (deck pages and the editor).
-  if (detectLigaMagicPage(new URL(win.location.href)) === "none") return undefined;
+  // The app injects into LigaMagic's origins only; the content script decides
+  // what each page gets.
+  if (!isLigaMagicHost(new URL(win.location.href))) return undefined;
   const marked = win as unknown as Record<string, unknown>;
   if (marked[STARTED_MARKER]) return undefined;
   marked[STARTED_MARKER] = true;

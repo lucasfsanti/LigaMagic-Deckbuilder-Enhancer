@@ -3,6 +3,7 @@ import { startContentScript, type ContentScriptDeps, type RunningContentScript }
 import { MemoryStore } from "../lib/scryfall/cache";
 import { DECKBUILDER_HOST_ID } from "./deckbuilder-host";
 import { OPEN_BUTTON_HOST_ID } from "./open-button";
+import { HEADER_LINK_HOST_ID } from "./header-link";
 import { DECKBUILDER_VIEW_KEY } from "./view-preference";
 import type { DeckbuilderMountContext, DeckbuilderUiModule } from "./deckbuilder-contract";
 
@@ -39,6 +40,36 @@ beforeEach(() => {
 afterEach(() => {
   running?.stop();
   running = undefined;
+});
+
+describe("the Meus Decks link in LigaMagic's header", () => {
+  const HEADER = '<header id="main-header"><div class="l-header-logo"></div></header>';
+  const link = () => document.getElementById(HEADER_LINK_HOST_ID);
+
+  it("is added on any LigaMagic page, without the deckbuilder", () => {
+    document.body.innerHTML = HEADER;
+    const { loadUi } = fakeUi();
+    expect(start({ url: new URL("https://www.ligamagic.com.br/?view=forum/mensagem&id=1"), loadUi })).toBeUndefined();
+    expect(link()?.parentElement?.id).toBe("main-header");
+    expect(loadUi).not.toHaveBeenCalled();
+  });
+
+  it("stays with the deckbuilder open and on the original page, and goes on stop", async () => {
+    document.body.innerHTML = HEADER;
+    const result = start({ loadUi: fakeUi().loadUi })!;
+    await result.ready;
+    expect(link()).not.toBeNull();
+    result.showOriginal();
+    expect(link()).not.toBeNull();
+    result.stop();
+    expect(link()).toBeNull();
+  });
+
+  it("is not added on another site", () => {
+    document.body.innerHTML = HEADER;
+    start({ url: new URL("https://example.com/?view=dks/decks"), loadUi: fakeUi().loadUi });
+    expect(link()).toBeNull();
+  });
 });
 
 describe("content script on other pages (task 1.4)", () => {

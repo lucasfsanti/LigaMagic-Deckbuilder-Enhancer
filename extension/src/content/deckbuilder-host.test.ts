@@ -54,7 +54,7 @@ describe("createDeckbuilderHost (in-page-deckbuilder task 1.2)", () => {
     expect(footer.hasAttribute(HIDDEN_ATTRIBUTE)).toBe(false);
     expect(document.getElementById("header-filters")?.hasAttribute(HIDDEN_ATTRIBUTE)).toBe(false);
     expect(document.documentElement.style.overflow).toBe("");
-    // Nothing is added to LigaMagic's header.
+    // The deckbuilder itself adds nothing to LigaMagic's header.
     expect(header.textContent).not.toContain("Deckbuilder Enhancer");
 
     host.hide();

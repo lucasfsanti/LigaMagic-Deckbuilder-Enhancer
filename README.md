@@ -135,6 +135,9 @@ flowchart LR
 - 🧾 **Barra do deck sempre visível** com o nome e o formato do deck, o
   valor do deck, a validação e "Salvar"; logo abaixo, o filtro, os
   controles de visualização e a busca de cartas.
+- 🏠 **Atalho "Meus Decks"** na barra superior do LigaMagic, em qualquer
+  página do site: ao lado do logo (só o ícone em telas estreitas) e, em
+  telas grandes, também no menu, ao lado de "Decks".
 - ➕ **Busca de cartas do LigaMagic** dentro do deckbuilder: cada resultado
   traz o custo de mana da carta e quantas cópias já estão em cada zona, e
   é adicionado à zona que você escolher, com o preço buscado no LigaMagic.
@@ -217,7 +220,7 @@ O código do deckbuilder fica todo em `extension/`; `android/` é o app Android,
 
 Extensão Manifest V3 para Chrome, Edge e Firefox, sem backend próprio, em três partes:
 
-1. **Content script** (`content.js`, pequeno) — só ativo em páginas do LigaMagic; nas páginas de deck (`?view=dks/deck`, não a lista `?view=dks/decks`) lê o HTML da página e captura cartas/zonas/preços/arte e o formato do deck, mantendo a captura atualizada enquanto a página muda. Também cuida da alternância entre o deckbuilder e a página original e, no salvamento pelo editor visível, preenche o formulário do editor do LigaMagic.
+1. **Content script** (`content.js`, pequeno) — só ativo em páginas do LigaMagic; em todas elas, põe o atalho "Meus Decks" na barra superior; nas páginas de deck (`?view=dks/deck`, não a lista `?view=dks/decks`) lê o HTML da página e captura cartas/zonas/preços/arte e o formato do deck, mantendo a captura atualizada enquanto a página muda. Também cuida da alternância entre o deckbuilder e a página original e, no salvamento pelo editor visível, preenche o formulário do editor do LigaMagic.
 2. **Deckbuilder** (`ui.js`, carregado sob demanda só nas páginas de deck) — onde a UI de fato vive: organizador, busca de cartas, orçamento, legalidade, gráficos e salvamento, renderizados num shadow root no lugar do conteúdo da página do LigaMagic, abaixo da barra do próprio LigaMagic; o conteúdo original continua carregado, só escondido. Para salvar, carrega o editor do LigaMagic num frame invisível da própria página do deck, preenche as listas e envia pelo botão do LigaMagic.
 3. **Service worker de background** — faz as chamadas à API pública do Scryfall para enriquecer as cartas (tipo, cor, CMC, legalidade) e resolve a lista de banidos do Duel Commander.
 

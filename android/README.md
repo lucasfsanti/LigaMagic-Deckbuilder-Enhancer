@@ -38,6 +38,11 @@ flowchart LR
   - As chamadas à API do Scryfall saem do app (`ScryfallProxy.kt`), só para
     `https://api.scryfall.com`, e assim a política de segurança (CSP) da
     página do LigaMagic não as bloqueia.
+- **Página inicial:** aberto pelo ícone, o app sempre começa em "Meus Decks",
+  mesmo que o Android o tenha encerrado em segundo plano. Se ele ainda estava
+  aberto em segundo plano, continua na página em que estava, com as
+  alterações não salvas do deck. Um link do LigaMagic aberto com o app abre a
+  página do link.
 - **`MainActivity.kt`** cuida do resto do navegador: voltar, carregamento,
   cookies (o login fica salvo), downloads (pelo `DownloadManager`, com a
   sessão do LigaMagic), envio de arquivos e links. Páginas web abertas na mesma
