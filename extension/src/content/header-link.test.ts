@@ -64,7 +64,7 @@ describe("placeLink", () => {
   const box = (left: number, right: number, top = 12, bottom = 44) => ({ left, right, top, bottom });
   const header = (width: number) => box(0, width, 0, 100);
   const place = (width: number, logo: ReturnType<typeof box> | undefined, controls: ReturnType<typeof box>[]) =>
-    placeLink(header(width), logo, controls, widths, 32, width >= 992);
+    placeLink(header(width), logo, controls, widths, 32, width);
 
   it("keeps the whole logo with room for the link, in its place", () => {
     expect(place(1568, box(317, 389, 9, 39), [box(520, 930)])).toEqual({ kind: "full", left: 317, top: 8 });
@@ -74,17 +74,17 @@ describe("placeLink", () => {
     expect(place(1568, box(317, 389, 9, 39), [box(470, 930)])).toMatchObject({ kind: "full", left: 273 });
   });
 
-  it("on a phone, shows only the L however much room there is, in the logo's place", () => {
-    expect(place(384, box(46, 118), [box(10, 44), box(220, 356)])).toMatchObject({ kind: "symbol", left: 46 });
+  it("on a tablet, shows only the L however much room there is, then changes the link for its icon", () => {
     expect(place(800, box(46, 118), [box(600, 780)])).toMatchObject({ kind: "symbol", left: 46 });
+    expect(place(800, box(46, 118), [box(150, 780)])).toMatchObject({ kind: "compact", left: 46 });
   });
 
-  it("then changes the link for its icon, still in the logo's place", () => {
-    expect(place(384, box(46, 118), [box(150, 356)])).toMatchObject({ kind: "compact", left: 46 });
+  it("on a phone, shows only the L and the link's icon, in the logo's place", () => {
+    expect(place(384, box(46, 118), [box(10, 44), box(220, 356)])).toMatchObject({ kind: "compact", left: 46 });
   });
 
   it("ignores controls on another line of the header", () => {
-    expect(place(412, box(50, 122), [box(0, 412, 60, 90)])).toMatchObject({ kind: "symbol", left: 50 });
+    expect(place(412, box(50, 122), [box(0, 412, 60, 90)])).toMatchObject({ kind: "compact", left: 50 });
   });
 
   it("takes a row of its own with no room, or no logo", () => {

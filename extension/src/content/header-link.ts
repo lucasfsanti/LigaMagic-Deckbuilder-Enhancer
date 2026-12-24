@@ -8,8 +8,8 @@
  * layout changes with the screen, so the room is measured, and the fullest
  * of these that fits is shown:
  *
- * 1. full, on large screens only: LigaMagic's logo, then the link with its icon;
- * 2. symbol: only LigaMagic's "L", still the home link, in the logo's place;
+ * 1. full, on large screens: LigaMagic's logo, then the link with its icon;
+ * 2. symbol, from tablets on: only LigaMagic's "L", still the home link, in the logo's place;
  * 3. compact: the "L", then the link as its icon alone, the extension's logo;
  * 4. row: the logo as it was, the link on a row at the end of the header.
  */
@@ -26,6 +26,8 @@ const GAP = 12;
 const LOGO_GAP = 10;
 /** From this width on, LigaMagic shows its desktop header. */
 const LARGE_SCREEN = 992;
+/** Narrower than this is a phone, where the header's icons leave little room. */
+const TABLET = 768;
 /**
  * How far left of its place the logo may start on a large screen, for the
  * link to fit before the search box. Never on a small one: the menu button
@@ -88,14 +90,16 @@ export function placeLink(
   controls: Box[],
   widths: Record<(typeof FITTED)[number], number>,
   height: number,
-  large: boolean,
+  screenWidth: number,
 ): Placement {
   if (!logo) return { kind: "row" };
   const top = (logo.top + logo.bottom - height) / 2;
   const bottom = top + height;
   if (top < header.top || bottom > header.bottom) return { kind: "row" };
+  const large = screenWidth >= LARGE_SCREEN;
   for (const kind of FITTED) {
     if (kind === "full" && !large) continue;
+    if (kind === "symbol" && screenWidth < TABLET) continue;
     for (let shift = 0; shift <= (large ? MAX_SHIFT : 0); shift += 2) {
       const left = logo.left - shift;
       const right = left + widths[kind];
@@ -195,7 +199,7 @@ export function createHeaderLink(doc: Document): HeaderLink | undefined {
       visibleControls(header!, host, logo),
       widths,
       resting.height,
-      view!.innerWidth >= LARGE_SCREEN,
+      view!.innerWidth,
     );
     host.dataset.placement = placement.kind;
     if (placement.kind === "row") {

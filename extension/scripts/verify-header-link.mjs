@@ -83,8 +83,8 @@ const cases = [
   ["desktop", UNRELATED_URL, 1568, "full"],
   ["LigaMagic's own header", REAL_URL, 1568, "full"],
   ["narrow desktop", UNRELATED_URL, 1000, "full"],
-  ["LigaMagic's phone header", APP_URL, 384, "symbol"],
-  ["phone with less room", phoneUrl(4), 412, "symbol"],
+  ["LigaMagic's phone header", APP_URL, 384, "compact"],
+  ["tablet", phoneUrl(4), 800, "symbol"],
   ["phone with little room", phoneUrl(6), 412, "compact"],
   ["phone with no room", phoneUrl(8), 412, "row"],
 ];
