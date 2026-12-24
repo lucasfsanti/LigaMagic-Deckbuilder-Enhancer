@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createHeaderLink, HEADER_LINK_HOST_ID, isMyDecksPage, MENU_OPTION_ID, MY_DECKS_URL, placeLink } from "./header-link";
 
 const FORUM = new URL("https://www.ligamagic.com.br/?view=forum/home");
@@ -39,15 +41,24 @@ describe("createHeaderLink", () => {
     const link = createHeaderLink(document, FORUM)!;
     expect(link.host.dataset.placement).toBe("logo");
     expect(link.host.shadowRoot!.querySelector<HTMLAnchorElement>(".home")!.href).toBe("https://www.ligamagic.com.br/?view=home");
-    expect(getComputedStyle(logo).visibility).toBe("hidden");
+    expect(link.host.parentElement).toBe(logo);
+    expect(getComputedStyle(logo.querySelector("img")!).visibility).toBe("hidden");
+    expect(getComputedStyle(link.host).visibility).toBe("visible");
     link.destroy();
-    expect(getComputedStyle(logo).visibility).toBe("visible");
+    expect(getComputedStyle(logo.querySelector("img")!).visibility).toBe("visible");
   });
 
   it("marks the link on the deck list itself", () => {
     document.body.innerHTML = '<header id="main-header"></header>';
     const link = createHeaderLink(document, new URL(MY_DECKS_URL))!;
     expect(link.host.shadowRoot!.querySelector(".decks")!.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("goes to the login page when LigaMagic's header shows no session", () => {
+    const header = readFileSync(path.join(__dirname, "../../test/fixtures/ligamagic-header-logged-out.html"), "utf8");
+    document.body.innerHTML = `<header id="main-header">${header}</header>`;
+    const link = createHeaderLink(document, FORUM)!;
+    expect(link.host.shadowRoot!.querySelector<HTMLAnchorElement>(".decks")!.href).toBe("https://www.ligamagic.com.br/?view=logar");
   });
 
   it("does nothing on a page without LigaMagic's header", () => {

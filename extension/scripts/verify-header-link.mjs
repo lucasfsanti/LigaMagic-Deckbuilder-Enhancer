@@ -12,8 +12,16 @@ const phoneHeader = (icons) => `<!doctype html><html><head><meta charset="utf-8"
   #main-header{background:#ff5a00} .bar{display:flex;align-items:center;height:56px;padding:0 8px;gap:8px}
   .bar i{width:32px;height:32px;background:#fff8;display:block} .bar .icons{margin-left:auto;display:flex;gap:8px}
   .l-header-logo{width:90px;height:32px;background:#fff} .search input{box-sizing:border-box;width:100%;height:36px}</style></head>
-  <body><header id="main-header"><div class="bar"><i></i><div class="l-header-logo"></div><div class="icons">${"<i></i>".repeat(icons)}</div></div>
+  <body><header id="main-header"><div class="bar"><i></i><div class="l-header-logo"><span class="mark"></span></div><div class="icons">${"<i></i>".repeat(icons)}</div></div>
   <div class="search"><input></div></header><main>Fórum</main></body></html>`;
+// The header bar as LigaMagic serves it, with the layout of its desktop page
+// (extension/store/raw/1-lista.jpg) in place of its stylesheet.
+const realHeader = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:13px sans-serif}
+  #main-header{background:#ff5a00;height:103px} .container{width:940px;margin:auto;display:flex;position:relative;height:62px;align-items:center}
+  .container>div:first-child{display:flex;align-items:center} .l-header-logo{margin-right:80px} .l-header-logo img{display:block;width:72px;height:30px}
+  .l-header-search-form{display:flex;width:460px;height:32px} .l-header-topbar .row,.dropdown{display:flex;gap:8px;align-items:center}</style></head>
+  <body><header id="main-header">${fixture("ligamagic-header-logged-out.html")}</header><main>Fórum</main></body></html>`;
+const REAL_URL = `${UNRELATED_URL}&header=real`;
 const PHONE_URL = `${UNRELATED_URL}&phone=1`;
 const TIGHT_URL = `${UNRELATED_URL}&phone=2`;
 
@@ -23,6 +31,7 @@ const { context, errors } = await launchWithFixtures({
     [DECK_URL]: fixture("ligamagic-deck-own/deck.html"),
     [UNRELATED_URL]: ligaMagicShell("Fórum"),
     [MY_DECKS_URL]: ligaMagicShell("Meus decks"),
+    [REAL_URL]: realHeader,
     [PHONE_URL]: phoneHeader(3),
     [TIGHT_URL]: phoneHeader(6),
   },
@@ -51,7 +60,7 @@ const inspect = (page) =>
       headerHeight: header.height,
       covered,
       // The wordmark and the symbol: exactly one of them shows, linking home.
-      logo: getComputedStyle(logo).visibility === "hidden" ? !row && home.getClientRects().length > 0 && home.href === "https://www.ligamagic.com.br/" : row,
+      logo: getComputedStyle(logo.querySelector("a, .mark")).visibility === "hidden" ? !row && home.getClientRects().length > 0 && home.href === (logo.querySelector("a")?.href ?? "https://www.ligamagic.com.br/") : row,
       clickable: document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) === host,
       onScreen: r.left >= 0 && r.right <= innerWidth && r.top >= header.top && r.bottom <= header.bottom,
       menu: [...document.querySelectorAll("#main-header .menu-option")].filter((o) => o.getClientRects().length).map((o) => o.textContent.trim()).join(),
@@ -62,6 +71,7 @@ const good = (s) => s && s.logo && s.covered === 0 && s.clickable && s.onScreen;
 
 const cases = [
   ["desktop", UNRELATED_URL, 1568, "logo"],
+  ["LigaMagic's own header", REAL_URL, 1568, "logo"],
   ["narrow desktop", UNRELATED_URL, 1000, "logo"],
   ["phone", PHONE_URL, 412, "logo"],
   ["phone with no room by the logo", TIGHT_URL, 412, "row"],
@@ -74,7 +84,7 @@ for (const [label, url, width, expected] of cases) {
   report.check(`${label} (${width}px): ${expected}, touching no control`, good(state) && state.placement === expected, JSON.stringify(state));
   const menu = url === UNRELATED_URL ? "Artigos,Decks,Meus Decks" : "";
   report.check(`${label}: main menu`, state?.menu === menu, state?.menu);
-  if (process.env.LMDE_SHOTS) await page.screenshot({ path: `${process.env.LMDE_SHOTS}/${width}-${expected}.png`, clip: { x: 0, y: 0, width, height: 160 } });
+  if (process.env.LMDE_SHOTS) await page.screenshot({ path: `${process.env.LMDE_SHOTS}/${label.replace(/\W+/g, "-")}.png`, clip: { x: 0, y: 0, width, height: 160 } });
   await page.close();
 }
 
