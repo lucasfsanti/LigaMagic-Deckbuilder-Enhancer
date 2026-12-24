@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { createHeaderLink, HEADER_LINK_HOST_ID, isMyDecksPage, MENU_OPTION_ID, MY_DECKS_URL, placeLink } from "./header-link";
+import { createHeaderLink, HEADER_LINK_HOST_ID, isMyDecksPage, MY_DECKS_URL, placeLink } from "./header-link";
 
 const FORUM = new URL("https://www.ligamagic.com.br/?view=forum/home");
 
@@ -65,41 +65,6 @@ describe("createHeaderLink", () => {
     document.body.innerHTML = "<main></main>";
     expect(createHeaderLink(document, FORUM)).toBeUndefined();
     expect(document.getElementById(HEADER_LINK_HOST_ID)).toBeNull();
-  });
-});
-
-describe("the main menu's Meus Decks option", () => {
-  const MENU = `<header id="main-header"><div class="main-menu">
-    <div class="menu-option"><a>Artigos</a></div><div class="menu-option x"><a class="y">Decks</a></div><div class="menu-option"><a>Fórum</a></div>
-  </div></header>`;
-  const rect = () => ({ left: 10, right: 50, top: 0, bottom: 20, width: 40, height: 20 }) as DOMRect;
-
-  it("follows Decks on a large screen, in the menu's own classes, and goes on destroy", () => {
-    vi.stubGlobal("innerWidth", 1600);
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(rect);
-    document.body.innerHTML = MENU;
-    const link = createHeaderLink(document, FORUM)!;
-    const option = document.getElementById(MENU_OPTION_ID)!;
-    expect(option.previousElementSibling?.textContent).toBe("Decks");
-    expect(option.className).toBe("menu-option x");
-    expect(option.querySelector("a")!.href).toBe(MY_DECKS_URL);
-    expect(option.hidden).toBe(false);
-    link.destroy();
-    expect(document.getElementById(MENU_OPTION_ID)).toBeNull();
-  });
-
-  it("stays hidden on a small screen", () => {
-    vi.stubGlobal("innerWidth", 412);
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(rect);
-    document.body.innerHTML = MENU;
-    createHeaderLink(document, FORUM);
-    expect(document.getElementById(MENU_OPTION_ID)!.hidden).toBe(true);
-  });
-
-  it("is not added to a menu without Decks", () => {
-    document.body.innerHTML = '<header id="main-header"><div class="main-menu"><div class="menu-option"><a>Artigos</a></div></div></header>';
-    createHeaderLink(document, FORUM);
-    expect(document.getElementById(MENU_OPTION_ID)).toBeNull();
   });
 });
 

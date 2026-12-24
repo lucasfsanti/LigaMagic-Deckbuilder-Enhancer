@@ -10,8 +10,6 @@
  * layout changes with the screen, so the place is measured. Where the two
  * don't fit, the wordmark stays and the link takes a row at the end of the
  * header.
- *
- * On large screens the main menu gets it too, right after its "Decks".
  */
 
 export const HEADER_LINK_HOST_ID = "lmde-my-decks";
@@ -106,66 +104,6 @@ function visibleControls(header: Element, host: Element, logo: Element | null): 
     .map(({ box }) => box);
 }
 
-/** From this width on, LigaMagic's main menu is a bar with room for one more option. */
-export const MENU_OPTION_MIN_WIDTH = 992;
-export const MENU_OPTION_ID = "lmde-my-decks-option";
-
-/**
- * "Meus Decks" after the main menu's "Decks", in LigaMagic's own classes so it
- * looks like the other options. Undefined when the menu has no "Decks".
- */
-function createMenuOption(header: Element, current: boolean): { element: HTMLElement; place(): void } | undefined {
-  const options = Array.from(header.querySelectorAll<HTMLElement>(".main-menu .menu-option"));
-  const optionLink = (option: Element) => option.querySelector<HTMLElement>("a");
-  const decks = options.find((option) => optionLink(option)?.textContent?.trim().toLowerCase() === "decks");
-  if (!decks) return undefined;
-
-  const element = header.ownerDocument.createElement("div");
-  element.id = MENU_OPTION_ID;
-  element.className = decks.className;
-  const link = header.ownerDocument.createElement("a");
-  link.className = optionLink(decks)!.className;
-  link.href = decksUrl(header);
-  link.textContent = "Meus Decks";
-  if (current) {
-    link.setAttribute("aria-current", "page");
-    link.style.textDecoration = "underline";
-  }
-  element.append(link);
-  element.hidden = true;
-  element.style.display = "none";
-  decks.after(element);
-
-  const menu = decks.parentElement!;
-  const show = (shown: boolean) => {
-    element.hidden = !shown;
-    element.style.display = shown ? "" : "none";
-  };
-  /** The menu's height, and whether its options pass its edges. */
-  const measure = () => {
-    const box = menu.getBoundingClientRect();
-    const overflows = [...options, element].some((option) => {
-      const o = option.getBoundingClientRect();
-      return o.width > 0 && (o.left < box.left - 1 || o.right > box.right + 1);
-    });
-    return { height: box.height, overflows };
-  };
-  return {
-    element,
-    /** Shown only where the menu takes it without wrapping or overflowing. */
-    place() {
-      show(false);
-      const view = header.ownerDocument.defaultView!;
-      if (view.innerWidth < MENU_OPTION_MIN_WIDTH || !isVisible(decks, decks.getBoundingClientRect())) return;
-      const before = measure();
-      show(true);
-      const after = measure();
-      const sameLine = Math.abs(element.getBoundingClientRect().top - decks.getBoundingClientRect().top) <= 1;
-      if (!sameLine || after.height > before.height + 1 || (after.overflows && !before.overflows)) show(false);
-    },
-  };
-}
-
 /** Where "Meus Decks" goes: without a session, the header's login area links to the login page. */
 function decksUrl(header: Element): string {
   return header.querySelector('.l-header-login a[href*="view=logar"]') ? LOGIN_URL : MY_DECKS_URL;
@@ -208,11 +146,9 @@ export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefine
   (doc.head ?? doc.documentElement).append(pageStyle);
   const current = isMyDecksPage(url);
   if (current) link.setAttribute("aria-current", "page");
-  const menuOption = createMenuOption(header, current);
   header.append(host);
 
   function place(): void {
-    menuOption?.place();
     // Measured from their resting spot, with the wordmark as LigaMagic shows it.
     // Inside the logo's own element, they follow it if the header moves.
     links.style.transform = "";
@@ -251,7 +187,6 @@ export function createHeaderLink(doc: Document, url: URL): HeaderLink | undefine
       view.cancelAnimationFrame(frame);
       view.removeEventListener("resize", schedule);
       view.removeEventListener("load", schedule);
-      menuOption?.element.remove();
       logo?.removeAttribute(HIDDEN_LOGO_ATTRIBUTE);
       pageStyle.remove();
       host.remove();

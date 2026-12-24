@@ -137,8 +137,7 @@ flowchart LR
   controles de visualização e a busca de cartas.
 - 🏠 **Atalho "Meus Decks"** na barra superior do LigaMagic, em qualquer
   página do site: ao lado do símbolo "L", que fica no lugar do logo e
-  continua levando à página inicial, e, em telas grandes, também no menu,
-  ao lado de "Decks".
+  continua levando à página inicial.
 - ➕ **Busca de cartas do LigaMagic** dentro do deckbuilder: cada resultado
   traz o custo de mana da carta e quantas cópias já estão em cada zona, e
   é adicionado à zona que você escolher, com o preço buscado no LigaMagic.

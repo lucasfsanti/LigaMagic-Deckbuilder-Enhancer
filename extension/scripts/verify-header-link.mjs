@@ -63,7 +63,6 @@ const inspect = (page) =>
       logo: getComputedStyle(logo.querySelector("a, .mark")).visibility === "hidden" ? !row && home.getClientRects().length > 0 && home.href === (logo.querySelector("a")?.href ?? "https://www.ligamagic.com.br/") : row,
       clickable: document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) === host,
       onScreen: r.left >= 0 && r.right <= innerWidth && r.top >= header.top && r.bottom <= header.bottom,
-      menu: [...document.querySelectorAll("#main-header .menu-option")].filter((o) => o.getClientRects().length).map((o) => o.textContent.trim()).join(),
       current: link.getAttribute("aria-current"),
     };
   }, LINK_ID);
@@ -82,8 +81,6 @@ for (const [label, url, width, expected] of cases) {
   await page.waitForTimeout(300);
   const state = await inspect(page);
   report.check(`${label} (${width}px): ${expected}, touching no control`, good(state) && state.placement === expected, JSON.stringify(state));
-  const menu = url === UNRELATED_URL ? "Artigos,Decks,Meus Decks" : "";
-  report.check(`${label}: main menu`, state?.menu === menu, state?.menu);
   if (process.env.LMDE_SHOTS) await page.screenshot({ path: `${process.env.LMDE_SHOTS}/${label.replace(/\W+/g, "-")}.png`, clip: { x: 0, y: 0, width, height: 160 } });
   await page.close();
 }
