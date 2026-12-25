@@ -65,8 +65,11 @@ export function DemoRoot() {
   const [filter, setFilter] = useState<DeckFilter>(EMPTY_DECK_FILTER);
   const [draggedCard, setDraggedCard] = useState<DeckCard | undefined>();
   const { collapsedZones, toggleZoneCollapsed, expandZoneOf } = useZoneCollapse();
-  // "Selecionar cartas": picking cards to copy as a list.
+  // The element holding the deck, for what looks a card up in it.
+  const tabRef = useRef<HTMLDivElement>(null);
+  // "Selecionar", in each card's menu: picking cards to copy as a list.
   const selection = useCardSelection({
+    rootRef: tabRef,
     cards,
     filter,
     collapsedZones,
@@ -95,7 +98,6 @@ export function DemoRoot() {
   const validation = validateDeck(cards, format);
   const deckCheck = checkDeck(cards, format, validation);
   // The validation details name cards: a click shows the card in the deck.
-  const tabRef = useRef<HTMLDivElement>(null);
   const revealCard = useRevealCard({ rootRef: tabRef, cards, filter, setFilter, expandZoneOf });
   const { budget, legality } = validation;
   const hasCustomOrder = cards.some((c) => c.customOrder !== undefined);
@@ -183,9 +185,6 @@ export function DemoRoot() {
               setSortAxis(next);
             }}
             customOrder={hasCustomOrder}
-            selecting={selection.active}
-            onSelectingChange={selection.setActive}
-            selectButtonRef={selection.buttonRef}
             search={
               // Simulated: the demo has no LigaMagic, so it searches a short list of cards.
               <CardSearch
@@ -259,6 +258,8 @@ export function DemoRoot() {
           onMove={moveCardToZone}
           onRemove={removeCard}
           onQuantityChange={setQuantity}
+          onSelect={selection.pick}
+          selected={selection.isSelected(contextMenu.card.id)}
           onClose={closeContextMenu}
         />
       )}
@@ -270,6 +271,8 @@ export function DemoRoot() {
           onMove={moveCardToZone}
           onRemove={removeCard}
           onQuantityChange={setQuantity}
+          onSelect={selection.pick}
+          selected={selection.isSelected(sheetCard.id)}
           onClose={closeSheet}
         />
       )}

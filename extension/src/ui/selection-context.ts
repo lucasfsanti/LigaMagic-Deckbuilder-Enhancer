@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-/** Selection mode ("Selecionar cartas"): the cards picked so far, by id. */
+/** Selection mode ("Selecionar", in a card's menu): the cards picked so far, by id. */
 export interface CardSelection {
   selectedIds: ReadonlySet<string>;
   toggle: (cardId: string) => void;

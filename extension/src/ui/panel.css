@@ -3732,7 +3732,7 @@ button.lmde-validation__card:focus-visible {
   }
 }
 
-/* ---------- Selection mode ("Selecionar cartas") ---------- */
+/* ---------- Selection mode ("Selecionar", in a card's menu) ---------- */
 
 /* A card's checkbox: first in its row, on a tile's top-left corner. */
 .lmde-card-check {
@@ -3958,27 +3958,5 @@ button.lmde-validation__card:focus-visible {
     top: 3px;
     right: 6px;
     height: 34px;
-  }
-
-  /* "Selecionar cartas": the icon alone, beside "Filtros" and "Exibição". */
-  .lmde-select-button {
-    padding: 0 10px;
-  }
-
-  .lmde-select-button__text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-}
-
-/* Narrow phones: "Filtros" and "Exibição" lose their icons, so the search
-   field keeps its width beside "Selecionar cartas". */
-@media (max-width: 400px) {
-  .lmde-toolbar .lmde-filter .lmde-filter__button > svg {
-    display: none;
   }
 }

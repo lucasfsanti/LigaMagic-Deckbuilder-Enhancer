@@ -66,8 +66,16 @@ function open(cards = DECK) {
     },
   };
 }
-const selectButton = () => screen.getByRole("button", { name: "Selecionar cartas" });
-const start = () => fireEvent.click(selectButton());
+/** "Selecionar" (or "Desmarcar") in the card's right-click menu. */
+function pickFromMenu(id: string, action = "Selecionar") {
+  fireEvent.contextMenu(cardElement(id), { clientX: 5, clientY: 5 });
+  fireEvent.click(screen.getByRole("menuitem", { name: action }));
+}
+/** Selection mode on, with nothing selected. */
+function start() {
+  pickFromMenu("swords");
+  press("Limpar");
+}
 const bar = () => within(screen.getByRole("group", { name: "Seleção de cartas" }));
 const press = (name: string) => fireEvent.click(bar().getByRole("button", { name }));
 const status = () => bar().getByRole("status").textContent;
@@ -165,21 +173,36 @@ describe("selecting cards and copying them as a list (issue #57)", () => {
     expect(status()).toBe("2 cartas selecionadas");
   });
 
-  it("leaves by '✕', the same button or Esc, emptying the selection and giving focus back", () => {
+  it("'Selecionar' in a card's menu turns the mode on with that card; in the mode, the menu selects or unselects", () => {
+    open();
+    expect(screen.queryByRole("button", { name: /Selecionar/ })).toBeNull();
+    fireEvent.click(within(cardElement("ring")).getByRole("button", { name: "Ações para Anel Solar" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Selecionar" }));
+    expect(status()).toBe("1 carta selecionada");
+    expect(box("Anel Solar").checked).toBe(true);
+    // The menu that had the focus is gone.
+    expect(document.activeElement).toBe(box("Anel Solar"));
+
+    pickFromMenu("swords");
+    expect(status()).toBe("2 cartas selecionadas");
+    pickFromMenu("ring", "Desmarcar");
+    expect(box("Anel Solar").checked).toBe(false);
+    expect(status()).toBe("1 carta selecionada");
+  });
+
+  it("leaves by '✕' or Esc, emptying the selection and giving focus back to the card", () => {
     open();
     for (const leave of [
       () => press("Sair da seleção"),
-      () => fireEvent.click(selectButton()),
       () => fireEvent.keyDown(document.body, { key: "Escape" }),
       () => fireEvent.keyDown(box("Anel Solar"), { key: "Escape" }),
     ]) {
-      start();
-      expect(status()).toBe("Nenhuma carta selecionada");
-      fireEvent.click(cardElement("ring"));
+      pickFromMenu("ring");
+      expect(status()).toBe("1 carta selecionada");
       leave();
       expect(screen.queryByRole("group", { name: "Seleção de cartas" })).toBeNull();
       expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-      expect(document.activeElement).toBe(selectButton());
+      expect(document.activeElement).toBe(cardElement("ring"));
     }
   });
 
@@ -194,15 +217,18 @@ describe("selecting cards and copying them as a list (issue #57)", () => {
     expect(screen.getByRole("group", { name: "Seleção de cartas" })).toBeTruthy();
   });
 
-  it("on a small screen, a tap opens the card's sheet outside the mode and picks the card in it", () => {
+  it("on a small screen, 'Selecionar' is in the card's sheet, and in the mode a tap picks the card", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === COMPACT_LAYOUT_QUERY, addEventListener: () => {}, removeEventListener: () => {} }));
     open();
-    start();
     fireEvent.click(cardElement("ring"));
+    fireEvent.click(within(document.querySelector("dialog")!).getByText("Selecionar"));
     expect(document.querySelector("dialog")).toBeNull();
     expect(box("Anel Solar").checked).toBe(true);
-    fireEvent.click(selectButton());
-    fireEvent.click(cardElement("ring"));
+    fireEvent.click(cardElement("swords"));
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(status()).toBe("2 cartas selecionadas");
+    press("Sair da seleção");
+    fireEvent.click(cardElement("swords"));
     expect(document.querySelector("dialog")).toBeTruthy();
   });
 

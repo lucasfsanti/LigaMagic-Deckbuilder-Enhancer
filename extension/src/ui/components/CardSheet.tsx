@@ -14,6 +14,9 @@ export interface CardSheetProps {
   onRemove: (cardId: string) => void;
   /** Omitted: the quantity shows but can't be changed. */
   onQuantityChange?: (cardId: string, quantity: number) => void;
+  /** Selects or unselects the card (selection mode). Omitted: no "Selecionar". */
+  onSelect?: (cardId: string) => void;
+  selected?: boolean;
   /** Copies text to the clipboard; defaults to the browser's clipboard. */
   copyText?: (text: string) => void;
   /** Opens a page in a new tab; defaults to window.open. */
@@ -37,6 +40,8 @@ export function CardSheet({
   onMove,
   onRemove,
   onQuantityChange,
+  onSelect,
+  selected,
   copyText,
   openPage,
   onClose,
@@ -44,7 +49,7 @@ export function CardSheet({
   const titleId = useId();
   const name = displayName(card, nameLanguage);
   const { imageUrl, unresolved } = resolveCardArt(card);
-  const actions = cardActions(card, { nameLanguage, onMove, onRemove, onQuantityChange, copyText, openPage });
+  const actions = cardActions(card, { nameLanguage, onMove, onRemove, onQuantityChange, onSelect, selected, copyText, openPage });
   const editableQuantity = onQuantityChange !== undefined && !isCommanderZone(card.zone);
   const otherName = nameLanguage === "pt" ? card.name : card.pageNamePt;
 

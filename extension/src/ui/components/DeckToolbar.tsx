@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type Ref } from "react";
+import { useRef, type ReactNode } from "react";
 import type { GroupingAxis, SortAxis } from "../../lib/organizer/group-sort";
 import type { DeckFilter } from "../../lib/organizer/deck-filter";
 import { FilterMenu } from "./FilterMenu";
@@ -54,11 +54,6 @@ export interface DeckToolbarProps {
    * sort: "Ordenar por" shows "Ordem manual" until a sort is picked.
    */
   customOrder?: boolean;
-  /** "Selecionar cartas": whether selection mode is on. */
-  selecting?: boolean;
-  /** Turns selection mode on or off. Omitted: no "Selecionar cartas" button. */
-  onSelectingChange?(selecting: boolean): void;
-  selectButtonRef?: Ref<HTMLButtonElement>;
   /** Card search, at the row's right end (only on a deck the user can edit). */
   search?: ReactNode;
 }
@@ -284,22 +279,9 @@ export function ViewMenu(p: ViewChoices) {
   );
 }
 
-/** "Selecionar cartas"; on phones only its icon shows, the text staying as the button's name. */
-export function SelectButtonContent() {
-  return (
-    <>
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="1.25" y="1.25" width="11.5" height="11.5" rx="2" />
-        <path d="M4 7.25l2 2 4-4.5" />
-      </svg>
-      <span className="lmde-select-button__text">Selecionar cartas</span>
-    </>
-  );
-}
-
 /**
  * The row under the deck bar: "Filtros" and the view, grouping and sort
- * controls and "Selecionar cartas" on the left; card search at the right end. Card names follow
+ * controls on the left; card search at the right end. Card names follow
  * the language LigaMagic's own deck menu sets. It scrolls away with the
  * page; only the deck bar above it stays. On phones the view, grouping and
  * sort controls sit in the "Exibição" menu (ViewMenu).
@@ -310,18 +292,6 @@ export function DeckToolbar(p: DeckToolbarProps) {
       <FilterMenu filter={p.filter} onFilterChange={p.onFilterChange} />
       <ViewMenu {...p} />
       <ViewControlsRow {...p} />
-      {p.onSelectingChange && (
-        <button
-          ref={p.selectButtonRef}
-          type="button"
-          className={`lmde-filter__button lmde-select-button${p.selecting ? " lmde-filter__button--active" : ""}`}
-          aria-pressed={p.selecting ?? false}
-          title="Selecionar cartas para copiar uma lista"
-          onClick={() => p.onSelectingChange?.(!p.selecting)}
-        >
-          <SelectButtonContent />
-        </button>
-      )}
       {p.search && <div className="lmde-toolbar__end">{p.search}</div>}
     </div>
   );

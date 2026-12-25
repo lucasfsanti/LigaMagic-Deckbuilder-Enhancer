@@ -1,4 +1,4 @@
-// "Selecionar cartas": picking cards of several zones in every view, copying
+// "Selecionar", in each card's menu: picking cards of several zones in every view, copying
 // them as a list to the real clipboard, the copy command when the Clipboard
 // API is refused, leaving with Esc, the selection kept when LigaMagic's page
 // changes (a new capture), dragging back after the mode, and a phone.
@@ -12,7 +12,6 @@ const card = (page, name) => page.locator(".lmde-tab__deck-list [data-card-id]",
 const row = (page, name) => page.locator(".lmde-card", { hasText: name }).first();
 const status = (page) => page.locator(".lmde-selection [role=status]").innerText();
 const press = (page, name) => page.locator(".lmde-selection").getByRole("button", { name, exact: true }).click();
-const start = (page) => page.getByRole("button", { name: "Selecionar cartas" }).click();
 async function clipboard(page) {
   await page.waitForTimeout(150);
   return (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, "");
@@ -25,8 +24,11 @@ async function desktop() {
   await waitForDeckbuilder(page);
   await expandZone(page, "maybeboard");
 
-  await start(page);
-  await shot(page, "empty");
+  await row(page, "Sol Ring").getByRole("button", { name: "Ações para Sol Ring" }).click();
+  await shot(page, "menu");
+  await page.getByRole("menuitem", { name: "Selecionar" }).click();
+  report.check("'Selecionar' in a card's menu turns the mode on with that card", /^1 carta selecionada/.test(await status(page)) && (await card(page, "Sol Ring").getByRole("checkbox").isChecked()));
+  await press(page, "Limpar");
   report.check("'Copiar lista' is disabled with nothing selected", await page.getByRole("button", { name: "Copiar lista" }).isDisabled());
   await card(page, "Sol Ring").click();
   await card(page, "Forest").click();
@@ -109,7 +111,7 @@ async function desktop() {
   return errors;
 }
 
-// The user's own deck (with card search in the toolbar), at a phone's width.
+// The user's own deck, at a phone's width.
 const PHONE_DECK = SAMPLE_DECK.replace("<head>", '<head><meta name="viewport" content="width=device-width, initial-scale=1">').replace(
   '<div class="leftblock">',
   '<div class="leftblock"><a href="/?view=dks/editar&amp;id=1">Editar Deck</a>',
@@ -129,10 +131,13 @@ async function phone() {
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const before = await overflow();
   await shot(page, "phone-before");
-  await page.getByRole("button", { name: "Selecionar cartas" }).tap();
+  await row(page, "Llanowar Elves").locator(".lmde-card__name").tap();
+  await page.waitForTimeout(400);
+  await shot(page, "phone-sheet");
+  await page.locator("dialog").getByRole("button", { name: "Selecionar" }).tap();
+  report.check("phone: 'Selecionar' in the card's sheet turns the mode on with that card", /^1 carta /.test(await status(page)) && (await page.locator("dialog[open]").count()) === 0);
   // On the quantity, which outside the mode is a field that opens the keyboard.
-  await card(page, "Llanowar Elves").locator(".lmde-qty").tap();
-  await card(page, "Birds of Paradise").tap();
+  await card(page, "Birds of Paradise").locator(".lmde-qty").tap();
   report.check("phone: a tap picks the card instead of opening its sheet", /^2 cartas/.test(await status(page)) && (await page.locator("dialog[open]").count()) === 0);
   await page.locator(".lmde-selection").getByRole("button", { name: "Copiar lista" }).tap();
   report.check("phone: the list is copied", (await clipboard(page)) === "1 Birds of Paradise\n1 Llanowar Elves");

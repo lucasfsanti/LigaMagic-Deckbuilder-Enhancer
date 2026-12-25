@@ -126,8 +126,11 @@ export function DeckbuilderRoot({
   // starts open, Sideboard and Maybeboard closed. Lifted here so a drop or
   // an added card can open the zone it lands in.
   const { collapsedZones, toggleZoneCollapsed, expandZoneOf } = useZoneCollapse();
-  // "Selecionar cartas": picking cards to copy as a list.
+  // The element holding the deck, for what looks a card up in it.
+  const tabRef = useRef<HTMLDivElement>(null);
+  // "Selecionar", in each card's menu: picking cards to copy as a list.
   const selection = useCardSelection({
+    rootRef: tabRef,
     cards,
     filter,
     collapsedZones,
@@ -171,7 +174,6 @@ export function DeckbuilderRoot({
   const validation = validateDeck(cards, format);
   const deckCheck = checkDeck(cards, format, validation);
   // The validation details name cards: a click shows the card in the deck.
-  const tabRef = useRef<HTMLDivElement>(null);
   const revealCard = useRevealCard({ rootRef: tabRef, cards, filter, setFilter, expandZoneOf });
   const { budget, legality } = validation;
   const hasCustomOrder = cards.some((c) => c.customOrder !== undefined);
@@ -317,9 +319,6 @@ export function DeckbuilderRoot({
                 setSortAxis(next);
               }}
               customOrder={hasCustomOrder}
-              selecting={selection.active}
-              onSelectingChange={selection.setActive}
-              selectButtonRef={selection.buttonRef}
               search={
                 canEdit && (
                   <CardSearch
@@ -396,6 +395,8 @@ export function DeckbuilderRoot({
             onMove={moveCardToZone}
             onRemove={removeCard}
             onQuantityChange={setQuantity}
+            onSelect={selection.pick}
+            selected={selection.isSelected(sheetCard.id)}
             onClose={closeSheet}
           />
         )}
@@ -409,6 +410,8 @@ export function DeckbuilderRoot({
             onMove={moveCardToZone}
             onRemove={removeCard}
             onQuantityChange={setQuantity}
+            onSelect={selection.pick}
+            selected={selection.isSelected(contextMenu.card.id)}
             onClose={closeContextMenu}
           />
         )}
