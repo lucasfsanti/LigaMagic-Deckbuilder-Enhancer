@@ -3,6 +3,7 @@ import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from 
 import { innermostUnderPointer } from "../lib/organizer/collision";
 import { RemeasureOnScroll } from "../ui/components/RemeasureOnScroll";
 import { useDeckSensors } from "../ui/dnd-sensors";
+import { useTouchHold } from "../ui/use-touch-hold";
 import type { DeckCard, Zone } from "../lib/deck/types";
 import type { NameLanguage } from "../lib/deck/display-name";
 import type { GroupingAxis, SortAxis } from "../lib/organizer/group-sort";
@@ -77,6 +78,7 @@ export function DemoRoot() {
     sortAxis,
     sortNameLanguage: nameLanguage,
   });
+  const { active: selecting, toggle: toggleSelected } = selection;
   const [contextMenu, setContextMenu] = useState<{ card: DeckCard; x: number; y: number } | undefined>();
   const closeContextMenu = useCallback(() => setContextMenu(undefined), []);
   // On a phone, a tap on a card opens its sheet.
@@ -88,12 +90,18 @@ export function DemoRoot() {
   // Drag sensors for mouse, touch and keyboard (a finger lifts a card on a
   // long press, so a swipe scrolls the deck).
   const sensors = useDeckSensors();
+  // On a touch screen, a card held and let go in place is selected; held and
+  // moved, it is dragged.
+  const touchHold = useTouchHold();
   // A long press on a phone both lifts the card and, a moment later, fires
   // the browser's contextmenu: mid-drag, the card's menu stays shut.
   const draggingRef = useRef(false);
   const openContextMenu = useCallback((card: DeckCard, x: number, y: number) => {
-    if (!draggingRef.current) setContextMenu({ card, x, y });
-  }, []);
+    if (draggingRef.current) return;
+    // While selecting, holding a card on a small screen picks it, like a tap.
+    if (compact && selecting) toggleSelected(card.id);
+    else setContextMenu({ card, x, y });
+  }, [compact, selecting, toggleSelected]);
 
   const validation = validateDeck(cards, format);
   const deckCheck = checkDeck(cards, format, validation);
@@ -104,6 +112,7 @@ export function DemoRoot() {
 
   function handleDragStart(event: DragStartEvent) {
     draggingRef.current = true;
+    touchHold.onDragStart();
     setDraggedCard(event.active.data.current?.card as DeckCard | undefined);
   }
 
@@ -115,6 +124,10 @@ export function DemoRoot() {
   function handleDragEnd(event: DragEndEvent) {
     draggingRef.current = false;
     setDraggedCard(undefined);
+    if (touchHold.wasHold(event)) {
+      selection.pick(String(event.active.id));
+      return;
+    }
     const outcome = resolveDragOutcome(
       event,
       cards,
@@ -203,6 +216,7 @@ export function DemoRoot() {
           sensors={sensors}
           collisionDetection={innermostUnderPointer}
           onDragStart={handleDragStart}
+          onDragMove={touchHold.onDragMove}
           onDragEnd={handleDragEnd}
           onDragCancel={() => {
                 draggingRef.current = false;

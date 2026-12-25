@@ -1,9 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { DndContextProps, DragEndEvent, DragMoveEvent, DragStartEvent } from "@dnd-kit/core";
 import type { DeckCard } from "../lib/deck/types";
 import { formatById } from "../lib/format/formats";
 import { COMPACT_LAYOUT_QUERY } from "../ui/use-compact-layout";
 import { DeckbuilderRoot } from "./DeckbuilderRoot";
+
+// The real DndContext's handlers, to end a drag directly (jsdom has no layout to drag over).
+let dnd: Pick<DndContextProps, "onDragStart" | "onDragMove" | "onDragEnd"> = {};
+vi.mock("@dnd-kit/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@dnd-kit/core")>();
+  return {
+    ...actual,
+    DndContext: (props: DndContextProps) => {
+      dnd = props;
+      return <actual.DndContext {...props} />;
+    },
+  };
+});
 
 const mockUseDeck = vi.fn();
 vi.mock("./use-deck", () => ({
@@ -227,9 +241,54 @@ describe("selecting cards and copying them as a list (issue #57)", () => {
     fireEvent.click(cardElement("swords"));
     expect(document.querySelector("dialog")).toBeNull();
     expect(status()).toBe("2 cartas selecionadas");
+    // Holding a card (the browser's long press) picks it too.
+    fireEvent.contextMenu(cardElement("land"), { clientX: 5, clientY: 5 });
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(status()).toBe("14 cartas selecionadas");
     press("Sair da seleção");
     fireEvent.click(cardElement("swords"));
     expect(document.querySelector("dialog")).toBeTruthy();
+  });
+
+  describe("holding a card on a touch screen", () => {
+    /** Lifts `id`, moves it through `path` (px from where it was) and lets go over `over`. */
+    function lift(id: string, activator: string, path: { x: number; y: number }[], over = id) {
+      const active = { id, data: { current: { card: DECK.find((c) => c.id === id) } }, rect: { current: {} } };
+      act(() => {
+        dnd.onDragStart?.({ active } as unknown as DragStartEvent);
+        for (const delta of path) dnd.onDragMove?.({ active, delta } as unknown as DragMoveEvent);
+        dnd.onDragEnd?.({ active, over: { id: over }, delta: path.at(-1), activatorEvent: new Event(activator) } as unknown as DragEndEvent);
+      });
+    }
+    const selecting = () => screen.queryByRole("group", { name: "Seleção de cartas" }) !== null;
+
+    it("let go in place, selects it, even over a neighbour's edge; it never moves the card", () => {
+      const moveCard = vi.fn();
+      const reorderWithinGroup = vi.fn();
+      mockUseDeck.mockReturnValue({ cards: DECK, moveCard, reorderWithinGroup });
+      render(<DeckbuilderRoot {...props} />);
+      lift("ring", "touchstart", [{ x: 3, y: -6 }], "sideboard");
+      expect(status()).toBe("1 carta selecionada");
+      expect(box("Anel Solar").checked).toBe(true);
+      expect(moveCard).not.toHaveBeenCalled();
+      expect(reorderWithinGroup).not.toHaveBeenCalled();
+    });
+
+    it("moved, drags it as before, without selecting; also when it comes back to where it was", () => {
+      const moveCard = vi.fn();
+      mockUseDeck.mockReturnValue({ cards: DECK, moveCard });
+      render(<DeckbuilderRoot {...props} />);
+      lift("ring", "touchstart", [{ x: 0, y: 200 }], "sideboard");
+      expect(moveCard).toHaveBeenCalledWith("ring", "sideboard");
+      lift("ring", "touchstart", [{ x: 0, y: 80 }, { x: 0, y: 1 }]);
+      expect(selecting()).toBe(false);
+    });
+
+    it("with the mouse or the keyboard, never selects", () => {
+      open();
+      for (const activator of ["pointerdown", "keydown"]) lift("ring", activator, [{ x: 0, y: 5 }]);
+      expect(selecting()).toBe(false);
+    });
   });
 
   it("only while selecting, quantity and price are plain text and the card isn't a drag handle", () => {

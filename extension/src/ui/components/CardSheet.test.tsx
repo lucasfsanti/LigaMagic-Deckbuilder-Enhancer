@@ -75,11 +75,11 @@ describe("CardSheet", () => {
     const { onMove, openPage, onRemove, onClose } = setup();
     const labels = screen.getAllByRole("listitem").map((el) => el.textContent);
     expect(labels).toEqual([
+      "Copiar nome",
       "Mover para Comandante",
       "Mover para Comandante Parceiro",
       "Mover para Sideboard",
       "Mover para Maybeboard",
-      "Copiar nome",
       "Ver na LigaMagic",
       "Ver no Scryfall",
       "Excluir",

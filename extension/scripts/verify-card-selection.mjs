@@ -1,7 +1,8 @@
 // "Selecionar", in each card's menu: picking cards of several zones in every view, copying
 // them as a list to the real clipboard, the copy command when the Clipboard
 // API is refused, leaving with Esc, the selection kept when LigaMagic's page
-// changes (a new capture), dragging back after the mode, and a phone.
+// changes (a new capture), dragging back after the mode, and a phone, where
+// holding a card and letting go selects it, and holding and moving drags it.
 import { launchWithFixtures, openPage, waitForDeckbuilder, expandZone, createReport, SAMPLE_DECK, DECK_URL } from "./lib/fixture-harness.mjs";
 
 const report = createReport("verify-card-selection");
@@ -153,6 +154,66 @@ async function phone() {
   await shot(page, "phone-stacks");
   await page.locator(".lmde-selection").getByRole("button", { name: "Sair da seleção" }).tap();
   report.check("phone: '✕' leaves the mode", (await page.locator(".lmde-selection").count()) === 0);
+
+  // Real touches: hold and let go selects; hold and move drags; a swipe scrolls.
+  await page.getByRole("button", { name: "Exibição" }).tap();
+  await page.getByRole("radio", { name: "Texto" }).last().tap();
+  await page.getByRole("button", { name: "Exibição" }).tap();
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const middle = async (name) => {
+    const b = await row(page, name).locator(".lmde-card__name").boundingBox();
+    return [b.x + 40, b.y + b.height / 2];
+  };
+  const creatures = () => page.locator(".lmde-group", { hasText: "Criaturas" }).first().locator(".lmde-card__name").allTextContents();
+  const selecting = async () => (await page.locator(".lmde-selection").count()) === 1;
+  const order = (await creatures()).join();
+  for (const ms of [320, 900]) {
+    const [x, y] = await middle("Elvish Mystic");
+    await touch("touchStart", x, y);
+    await page.waitForTimeout(ms / 2);
+    await touch("touchMove", x + 2, y + 3);
+    await page.waitForTimeout(ms / 2);
+    const lifted = (await page.locator(".lmde-drag-overlay").count()) === 1;
+    await touch("touchEnd");
+    await page.waitForTimeout(300);
+    report.check(
+      `phone: a card held ${ms} ms and let go in place is selected`,
+      lifted && (await selecting()) && /^1 carta /.test(await status(page)) && (await card(page, "Elvish Mystic").getByRole("checkbox").isChecked()) && (await page.locator("dialog[open]").count()) === 0,
+    );
+    if (ms === 900) {
+      const [x2, y2] = await middle("Fyndhorn Elves");
+      await touch("touchStart", x2, y2);
+      await page.waitForTimeout(900);
+      await touch("touchEnd");
+      await page.waitForTimeout(200);
+      report.check("phone: while selecting, holding another card picks it", /^2 cartas/.test(await status(page)) && (await page.locator("dialog[open]").count()) === 0);
+    }
+    await press(page, "Sair da seleção");
+  }
+  report.check("phone: holding doesn't reorder", (await creatures()).join() === order);
+  {
+    const [x, y] = await middle("Birds of Paradise");
+    const [, to] = await middle("Llanowar Elves");
+    await touch("touchStart", x, y);
+    await page.waitForTimeout(400);
+    for (let i = 1; i <= 10; i++) {
+      await touch("touchMove", x, y + ((to - y) * i) / 10);
+      await page.waitForTimeout(20);
+    }
+    await page.waitForTimeout(200);
+    await touch("touchEnd");
+    await page.waitForTimeout(400);
+    report.check("phone: a card held and moved is reordered, not selected", (await creatures()).join() !== order && !(await selecting()), (await creatures()).join(" | "));
+  }
+  {
+    const [x, y] = await middle("Lightning Bolt");
+    await touch("touchStart", x, y);
+    for (let i = 1; i <= 8; i++) await touch("touchMove", x, y - i * 30);
+    await touch("touchEnd");
+    await page.waitForTimeout(400);
+    report.check("phone: a swipe still scrolls the page", (await page.evaluate(() => window.scrollY)) > 50 && !(await selecting()));
+  }
   await context.close();
   return errors;
 }

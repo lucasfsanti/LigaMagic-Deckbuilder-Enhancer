@@ -606,14 +606,14 @@ describe("DeckbuilderRoot (task 3.1)", () => {
 
       const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
       expect(items).toEqual([
+        "Selecionar",
+        "Copiar nome",
         "Aumentar quantidade",
         "Diminuir quantidade",
         "Mover para Comandante",
         "Mover para Comandante Parceiro",
         "Mover para Sideboard",
         "Mover para Maybeboard",
-        "Selecionar",
-        "Copiar nome",
         "Ver na LigaMagic",
         "Ver no Scryfall",
         "Excluir",
@@ -641,12 +641,12 @@ describe("DeckbuilderRoot (task 3.1)", () => {
       fireEvent.contextMenu(cardElement("Xyris, the Writhing Storm"), { clientX: 100, clientY: 120 });
       const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
       expect(items).toEqual([
+        "Selecionar",
+        "Copiar nome",
         "Mover para Comandante Parceiro",
         "Mover para Main Deck",
         "Mover para Sideboard",
         "Mover para Maybeboard",
-        "Selecionar",
-        "Copiar nome",
         "Ver na LigaMagic",
         "Ver no Scryfall",
         "Excluir",
@@ -659,8 +659,8 @@ describe("DeckbuilderRoot (task 3.1)", () => {
       render(<DeckbuilderRoot {...rootProps} />);
 
       fireEvent.contextMenu(cardElement("Sol Ring"), { clientX: 100, clientY: 120 });
-      // Focus starts on the first enabled item ("Diminuir" is disabled at 1).
-      expect(document.activeElement?.textContent).toBe("Aumentar quantidade");
+      // Focus starts on the first item.
+      expect(document.activeElement?.textContent).toBe("Selecionar");
       fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
       expect(screen.queryByRole("menu")).toBeNull();
 

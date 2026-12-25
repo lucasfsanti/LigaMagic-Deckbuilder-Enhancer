@@ -53,11 +53,13 @@ export interface CardAction {
 
 /** A card's actions, in groups (a menu draws a separator between them). */
 export interface CardActions {
+  /** Select the card, copy its name. */
+  pick: CardAction[];
   /** Aumentar/Diminuir quantidade: empty for the commander slots, which hold one card. */
   quantity: CardAction[];
   /** "Mover para <zona>", for every other zone. */
   move: CardAction[];
-  /** Select the card, copy its name, open the card on LigaMagic or Scryfall. */
+  /** Open the card on LigaMagic or Scryfall. */
   links: CardAction[];
   /** Excluir. */
   remove: CardAction[];
@@ -95,14 +97,16 @@ export function cardActions(card: DeckCard, handlers: CardActionHandlers): CardA
         ]
       : [];
   return {
+    pick: [
+      ...(onSelect ? [{ label: selected ? "Desmarcar" : "Selecionar", run: () => onSelect(card.id) }] : []),
+      { label: "Copiar nome", run: () => copyText(name) },
+    ],
     quantity,
     move: ZONES.filter((zone) => zone !== card.zone).map((zone) => ({
       label: `Mover para ${ZONE_LABELS[zone]}`,
       run: () => onMove(card.id, zone),
     })),
     links: [
-      ...(onSelect ? [{ label: selected ? "Desmarcar" : "Selecionar", run: () => onSelect(card.id) }] : []),
-      { label: "Copiar nome", run: () => copyText(name) },
       { label: "Ver na LigaMagic", run: () => openPage(ligaMagicCardUrl(card)) },
       { label: "Ver no Scryfall", run: () => openPage(scryfallCardUrl(card)) },
     ],

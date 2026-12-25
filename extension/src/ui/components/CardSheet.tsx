@@ -58,7 +58,7 @@ export function CardSheet({
     onClose();
   }
 
-  const listed = [actions.move, actions.links, actions.remove];
+  const listed = [actions.pick, actions.move, actions.links, actions.remove];
 
   return (
     <BottomSheet title={name} subtitle={otherName && otherName !== name ? otherName : undefined} onClose={onClose}>

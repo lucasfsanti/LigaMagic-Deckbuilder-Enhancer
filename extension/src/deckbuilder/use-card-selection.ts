@@ -22,7 +22,8 @@ const NONE: ReadonlySet<string> = new Set();
 
 /**
  * Selection mode: picking cards of any zone to copy as a list. "Selecionar",
- * in a card's menu, turns it on with that card selected. The selection is kept by card id, so filtering, regrouping,
+ * in a card's menu, or holding a card on a touch screen, turns it on with
+ * that card selected. The selection is kept by card id, so filtering, regrouping,
  * sorting, moving a card or changing the view leaves it as it is; a card
  * removed from the deck leaves it. Leaving the mode empties it.
  */
@@ -41,7 +42,7 @@ export function useCardSelection({ rootRef, cards, filter, collapsedZones, group
     });
   }, []);
   const clear = useCallback(() => setSelectedIds(NONE), []);
-  /** "Selecionar" or "Desmarcar" in a card's menu. */
+  /** "Selecionar" or "Desmarcar" in a card's menu, or a card held on a touch screen. */
   const pick = (cardId: string) => {
     if (!active) startCardId.current = cardId;
     setActive(true);
@@ -90,6 +91,7 @@ export function useCardSelection({ rootRef, cards, filter, collapsedZones, group
     active,
     context,
     pick,
+    toggle,
     isSelected: (cardId: string) => selectedIds.has(cardId),
     /** On the deckbuilder's root while the mode is on. */
     onKeyDown: active ? onKeyDown : undefined,
