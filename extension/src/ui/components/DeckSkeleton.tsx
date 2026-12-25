@@ -1,5 +1,5 @@
 import type { DeckCard, Zone } from "../../lib/deck/types";
-import { ViewControlsRow, ViewIcon } from "./DeckToolbar";
+import { SelectButtonContent, ViewControlsRow, ViewIcon } from "./DeckToolbar";
 import { FilterIcon } from "./FilterMenu";
 
 export interface DeckSkeletonProps {
@@ -123,7 +123,7 @@ function SkeletonCharts() {
  * content but hidden inside a shimmering box, so each box is the real
  * control's size at every width and the row wraps as the real one will:
  * "Filtros" and "Exibição" on phones, "Filtros" and the view, grouping and
- * sort controls on wider screens, and card search on a deck the
+ * sort controls on wider screens, "Selecionar cartas", and card search on a deck the
  * user can edit.
  */
 function SkeletonToolbar({ canEdit }: { canEdit: boolean }) {
@@ -146,6 +146,11 @@ function SkeletonToolbar({ canEdit }: { canEdit: boolean }) {
         </span>
       </span>
       <ViewControlsRow ghost {...SKELETON_VIEW} />
+      <span className="lmde-skeleton lmde-skeleton__ghost">
+        <span className="lmde-filter__button lmde-select-button">
+          <SelectButtonContent />
+        </span>
+      </span>
       {canEdit && (
         <div className="lmde-toolbar__end">
           <span className="lmde-search lmde-skeleton lmde-skeleton__search" />

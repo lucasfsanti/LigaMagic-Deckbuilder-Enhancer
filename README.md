@@ -116,6 +116,10 @@ flowchart LR
   menu para aumentar ou diminuir a quantidade, mover a carta de zona,
   copiar o nome, abrir a carta no LigaMagic ou no Scryfall, ou excluí-la
   (o Comandante também).
+- 📋 **Copiar uma lista de cartas**: "Selecionar cartas" põe uma caixa de
+  seleção em cada carta, em qualquer visualização e zona; "Copiar lista"
+  copia as escolhidas, uma por linha, com a quantidade e o nome em inglês
+  (`1 Sol Ring`). Funciona também nos decks de outras pessoas.
 - 📱 **Janela da carta no celular**: em telas pequenas, onde a
   pré-visualização ao lado não aparece, um toque na carta abre uma janela
   com a imagem dela, a quantidade e as mesmas opções do menu.

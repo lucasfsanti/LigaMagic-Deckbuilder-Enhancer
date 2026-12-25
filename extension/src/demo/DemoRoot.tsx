@@ -14,6 +14,9 @@ import { DeckToolbar } from "../ui/components/DeckToolbar";
 import { DeckValidationButton } from "../ui/components/DeckValidationButton";
 import { checkDeck } from "../lib/validation/check-deck";
 import { useRevealCard } from "../deckbuilder/use-reveal-card";
+import { CardSelectionContext } from "../ui/selection-context";
+import { copyToClipboard } from "../ui/copy-to-clipboard";
+import { SelectionBar } from "../ui/components/SelectionBar";
 import { DeckTotals } from "../ui/components/DeckTotals";
 import { SaveButton } from "../ui/components/SaveButton";
 import { EMPTY_DECK_FILTER, type DeckFilter } from "../lib/organizer/deck-filter";
@@ -26,6 +29,7 @@ import { CardSearch } from "../ui/components/CardSearch";
 import { useDemoDeck } from "./use-demo-deck";
 import { lookupDemoCards, searchDemoCards } from "./demo-search";
 import { useZoneCollapse } from "../deckbuilder/use-zone-collapse";
+import { useCardSelection } from "../deckbuilder/use-card-selection";
 
 /**
  * Standalone, offline copy of DeckbuilderRoot (extension/src/deckbuilder/DeckbuilderRoot.tsx) for the
@@ -61,6 +65,15 @@ export function DemoRoot() {
   const [filter, setFilter] = useState<DeckFilter>(EMPTY_DECK_FILTER);
   const [draggedCard, setDraggedCard] = useState<DeckCard | undefined>();
   const { collapsedZones, toggleZoneCollapsed, expandZoneOf } = useZoneCollapse();
+  // "Selecionar cartas": picking cards to copy as a list.
+  const selection = useCardSelection({
+    cards,
+    filter,
+    collapsedZones,
+    groupingAxis,
+    sortAxis,
+    sortNameLanguage: nameLanguage,
+  });
   const [contextMenu, setContextMenu] = useState<{ card: DeckCard; x: number; y: number } | undefined>();
   const closeContextMenu = useCallback(() => setContextMenu(undefined), []);
   // On a phone, a tap on a card opens its sheet.
@@ -119,7 +132,8 @@ export function DemoRoot() {
   }
 
   return (
-    <div className="lmde-tab" ref={tabRef}>
+    <CardSelectionContext.Provider value={selection.context}>
+    <div className={`lmde-tab${selection.active ? " lmde-tab--selecting" : ""}`} ref={tabRef} onKeyDown={selection.onKeyDown}>
       {/* The demo has no LigaMagic page around it: the orange header stands
           in for LigaMagic's own site header. */}
       <header className="lmde-tab__header">
@@ -169,6 +183,9 @@ export function DemoRoot() {
               setSortAxis(next);
             }}
             customOrder={hasCustomOrder}
+            selecting={selection.active}
+            onSelectingChange={selection.setActive}
+            selectButtonRef={selection.buttonRef}
             search={
               // Simulated: the demo has no LigaMagic, so it searches a short list of cards.
               <CardSearch
@@ -230,6 +247,7 @@ export function DemoRoot() {
               ))}
           </DragOverlay>
         </DndContext>
+        {selection.active && <SelectionBar {...selection.bar} copyText={copyToClipboard} />}
       </div>
 
       {contextMenu && (
@@ -256,5 +274,6 @@ export function DemoRoot() {
         />
       )}
     </div>
+    </CardSelectionContext.Provider>
   );
 }

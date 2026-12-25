@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { isBasicLand, isCommanderZone, type DeckCard } from "../../lib/deck/types";
 import { useIsFlaggedCard } from "../format-context";
+import { useCardSelected } from "../selection-context";
+import { CardCheckbox } from "./CardCheckbox";
 
 const FLAG_TITLE = "O LigaMagic não reconheceu esta linha";
 import { displayName, type NameLanguage } from "../../lib/deck/display-name";
@@ -22,6 +24,8 @@ interface CardRowContentProps {
   onPriceChange?: (cardId: string, price: number | undefined) => void;
   /** Opens the card's menu (the same as a right-click) at a viewport point. */
   onOpenMenu?: (x: number, y: number) => void;
+  /** Selection mode: the card's checkbox, first in the row. */
+  checkbox?: ReactNode;
 }
 
 function CardRowContent({
@@ -33,12 +37,14 @@ function CardRowContent({
   onRemove,
   onPriceChange,
   onOpenMenu,
+  checkbox,
 }: CardRowContentProps) {
   const name = displayName(card, nameLanguage);
   const basicLand = isBasicLand(card.name);
   const flagged = useIsFlaggedCard(card.id);
   return (
     <>
+      {checkbox}
       <QuantityField card={card} name={name} onQuantityChange={isCommanderZone(card.zone) ? undefined : onQuantityChange} />
       {illegal && <span className="lmde-card__badge lmde-card__badge--illegal" title="Ilegal neste formato" />}
       {flagged && (
@@ -141,6 +147,7 @@ export function CardRow({
   dragOverlay,
 }: CardRowProps) {
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null);
+  const selection = useCardSelected(card.id);
 
   if (dragOverlay) {
     return (
@@ -156,6 +163,7 @@ export function CardRow({
   const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({
     id: card.id,
     data: { card },
+    disabled: selection !== undefined,
   });
   // Applies the shift dnd-kit already computes for every other card in this
   // group while one is being dragged over a new position — the "gap opens
@@ -168,11 +176,12 @@ export function CardRow({
     <div
       ref={setNodeRef}
       data-card-id={card.id}
-      className={`lmde-card${isDragging ? " lmde-card--dragging" : ""}${className ? ` ${className}` : ""}`}
+      className={`lmde-card${selection ? " lmde-card--selecting" : ""}${selection?.selected ? " lmde-card--selected" : ""}${isDragging ? " lmde-card--dragging" : ""}${className ? ` ${className}` : ""}`}
       style={sortableStyle}
       {...listeners}
-      {...attributes}
-      onClick={onTap ? (e) => isCardTap(e) && onTap(card) : undefined}
+      // Selecting: the card's checkbox is what the keyboard and screen readers use.
+      {...(selection ? { tabIndex: -1 } : attributes)}
+      onClick={selection || onTap ? (e) => isCardTap(e) && (selection ? selection.toggle() : onTap?.(card)) : undefined}
       onContextMenu={
         onContextMenu
           ? (e) => {
@@ -191,10 +200,11 @@ export function CardRow({
         illegal={illegal}
         overBudget={overBudget}
         nameLanguage={nameLanguage}
-        onQuantityChange={onQuantityChange}
+        onQuantityChange={selection ? undefined : onQuantityChange}
         onRemove={onRemove}
-        onPriceChange={onPriceChange}
-        onOpenMenu={onContextMenu ? (x, y) => onContextMenu(card, x, y) : undefined}
+        onPriceChange={selection ? undefined : onPriceChange}
+        onOpenMenu={onContextMenu && !selection ? (x, y) => onContextMenu(card, x, y) : undefined}
+        checkbox={selection && <CardCheckbox name={displayName(card, nameLanguage)} {...selection} />}
       />
       {hoverPos && !isDragging && (
         <CardHoverPreview card={card} x={hoverPos.x} y={hoverPos.y} nameLanguage={nameLanguage} />

@@ -90,6 +90,10 @@ const TEXT_PAIRS: Array<[string, string]> = [
   // stay soft (ChoiceControls).
   ["--lmde-text", "--lmde-bg-hover"],
   ["--lmde-text-soft", "--lmde-bg-hover"],
+  // A selected card's row: its name, price and an unknown or over-budget price.
+  ["--lmde-text", "--lmde-selected-bg"],
+  ["--lmde-text-soft", "--lmde-selected-bg"],
+  ["--lmde-status-bad", "--lmde-selected-bg"],
 ];
 
 // Large text (the header wordmark, >=18.66px bold) and non-text marks: 3:1.

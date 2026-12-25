@@ -1,5 +1,6 @@
 import { ZONES, isCommanderZone, type DeckCard, type Zone } from "../../lib/deck/types";
 import { displayName, type NameLanguage } from "../../lib/deck/display-name";
+import { copyToClipboard } from "../copy-to-clipboard";
 import { ZONE_LABELS } from "./ZoneSection";
 import { MAX_QUANTITY, MIN_QUANTITY } from "./QuantityField";
 
@@ -14,7 +15,7 @@ export function scryfallCardUrl(card: Pick<DeckCard, "name">): string {
 }
 
 export function defaultCopyText(text: string) {
-  void navigator.clipboard?.writeText(text);
+  void copyToClipboard(text);
 }
 
 /**

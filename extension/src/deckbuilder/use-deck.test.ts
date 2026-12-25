@@ -750,6 +750,30 @@ describe("useDeck save (ligamagic-deck-save)", () => {
       await waitFor(() => expect(result.current.ready).toBe(true));
     });
 
+    it("keeps each card's id through a new capture of the page, by name and zone", async () => {
+      const captured = (id: string, name: string, zone: "mainDeck" | "sideboard") => ({
+        id, name, quantity: 1, zone, pageLowestPrice: 4, pageImageUrl: undefined, pageManaCostSymbols: undefined, pageNamePt: undefined,
+      });
+      mockCapture = { status: "ok", cards: [captured("1", "Sol Ring", "mainDeck"), captured("2", "Sol Ring", "sideboard"), captured("3", "Forest", "mainDeck"), captured("4", "Forest", "mainDeck")] };
+      const { result } = renderHook(() => useDeck(captures, undefined));
+      await waitFor(() => expect(result.current.cards).toHaveLength(4));
+
+      mockCapture = {
+        status: "ok",
+        cards: [
+          captured("5", "Ponder", "mainDeck"),
+          captured("6", "Sol Ring", "sideboard"),
+          captured("7", "Sol Ring", "mainDeck"),
+          captured("8", "Forest", "mainDeck"),
+          captured("9", "Forest", "mainDeck"),
+          captured("10", "Forest", "mainDeck"),
+        ],
+      };
+      resync();
+
+      expect(result.current.cards.map((c) => c.id)).toEqual(["5", "2", "1", "3", "4", "10"]);
+    });
+
     it("keeps a card's Scryfall data through a new capture of the page, so it doesn't regroup", async () => {
       const lookupCards = vi.fn(async () => ({ "Sol Ring": { status: "ok", card: enrichment } }));
       lookupsResolvingWith(lookupCards);
@@ -758,10 +782,10 @@ describe("useDeck save (ligamagic-deck-save)", () => {
       const { result } = renderHook(() => useDeck(captures, undefined));
       await waitFor(() => expect(result.current.ready).toBe(true));
 
-      mockCapture = { status: "ok", cards: [{ ...solRing, id: "a2" }] };
+      mockCapture = { status: "ok", cards: [{ ...solRing, id: "a2", pageLowestPrice: 7 }] };
       resync();
 
-      expect(result.current.cards[0]).toMatchObject({ id: "a2", enrichmentStatus: "ok" });
+      expect(result.current.cards[0]).toMatchObject({ pageLowestPrice: 7, enrichmentStatus: "ok" });
       expect(result.current.cards[0]?.enrichment?.typeLine).toBe("Artifact");
       expect(lookupCards).toHaveBeenCalledTimes(1);
     });

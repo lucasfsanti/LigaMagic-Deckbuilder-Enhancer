@@ -10,6 +10,9 @@ import { isInsertAfter, resolveDragOutcome } from "../lib/organizer/resolve-drop
 import { validateDeck } from "../lib/format/deck-validation";
 import { unknownFormat } from "../lib/format/formats";
 import { FlaggedCardsContext, SingletonFormatContext } from "../ui/format-context";
+import { CardSelectionContext } from "../ui/selection-context";
+import { copyToClipboard } from "../ui/copy-to-clipboard";
+import { SelectionBar } from "../ui/components/SelectionBar";
 import { SaveErrorPanel } from "../ui/components/SaveErrorPanel";
 import { isHorizontalView, tileVariantFor, type ViewMode } from "../ui/components/ZoneSection";
 import { DeckColumns } from "../ui/components/DeckColumns";
@@ -38,6 +41,7 @@ import { extractDeckId } from "../lib/deck/deck-id";
 import type { CaptureSource } from "../lib/capture/capture-emitter";
 import { useDeck } from "./use-deck";
 import { useZoneCollapse } from "./use-zone-collapse";
+import { useCardSelection } from "./use-card-selection";
 import { backgroundClient } from "../lib/messaging/client";
 
 /** A deck page that shows no format: nothing is checked. */
@@ -122,6 +126,15 @@ export function DeckbuilderRoot({
   // starts open, Sideboard and Maybeboard closed. Lifted here so a drop or
   // an added card can open the zone it lands in.
   const { collapsedZones, toggleZoneCollapsed, expandZoneOf } = useZoneCollapse();
+  // "Selecionar cartas": picking cards to copy as a list.
+  const selection = useCardSelection({
+    cards,
+    filter,
+    collapsedZones,
+    groupingAxis,
+    sortAxis,
+    sortNameLanguage: nameLanguage,
+  });
   // The card whose right-click menu is open, and where it opened.
   const [contextMenu, setContextMenu] = useState<{ card: DeckCard; x: number; y: number } | undefined>();
   const closeContextMenu = useCallback(() => setContextMenu(undefined), []);
@@ -215,7 +228,8 @@ export function DeckbuilderRoot({
   return (
     <SingletonFormatContext.Provider value={format.singleton}>
       <FlaggedCardsContext.Provider value={flaggedCardIds}>
-      <div className="lmde-tab" ref={tabRef}>
+      <CardSelectionContext.Provider value={selection.context}>
+      <div className={`lmde-tab${selection.active ? " lmde-tab--selecting" : ""}`} ref={tabRef} onKeyDown={selection.onKeyDown}>
         {/* The deck bar, in the style of LigaMagic's own deck header: its "☰"
             menu, the deck's name and saved format, the deck's value and
             legality, and save.
@@ -303,6 +317,9 @@ export function DeckbuilderRoot({
                 setSortAxis(next);
               }}
               customOrder={hasCustomOrder}
+              selecting={selection.active}
+              onSelectingChange={selection.setActive}
+              selectButtonRef={selection.buttonRef}
               search={
                 canEdit && (
                   <CardSearch
@@ -368,6 +385,7 @@ export function DeckbuilderRoot({
                   ))}
               </DragOverlay>
             </DndContext>
+            {selection.active && <SelectionBar {...selection.bar} copyText={copyToClipboard} />}
           </div>
         )}
 
@@ -405,6 +423,7 @@ export function DeckbuilderRoot({
         </div>
 
       </div>
+      </CardSelectionContext.Provider>
       </FlaggedCardsContext.Provider>
     </SingletonFormatContext.Provider>
   );
