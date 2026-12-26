@@ -804,7 +804,7 @@ describe("DeckbuilderRoot (task 3.1)", () => {
     const bar = container.querySelector(".lmde-deckbar")!;
     expect(bar.textContent).toContain("[500] Deck de Exemplo");
     expect(within(bar as HTMLElement).getByRole("button", { name: "Salvar" })).toBeTruthy();
-    expect(bar.querySelector(".lmde-toolbar, .lmde-search, select")).toBeNull();
+    expect(bar.querySelector(".lmde-toolbar, .lmde-search, select:not(.lmde-format-field__select)")).toBeNull();
 
     const toolbar = container.querySelector(".lmde-toolbar")!;
     expect(toolbar.parentElement?.classList.contains("lmde-tab__body")).toBe(true);

@@ -65,4 +65,21 @@ describe("fillForm", () => {
     expect(field("txt_deck_commander_edicao")).toBe("c20");
     expect(field("txt_deck_commanderparceiro_edicao")).toBe("");
   });
+
+  it("writes the name and format only when they changed, the format before the lists", () => {
+    const form = editorForm("Trasio, Heroi Talassido", "");
+    form.insertAdjacentHTML(
+      "afterbegin",
+      '<input name="deck_nome" value="Meu deck"><select name="deck_formato"><option value="9" selected>Commander</option><option value="3">Modern</option></select>',
+    );
+    fillForm(form, { lists });
+    expect([field("deck_nome"), field("deck_formato")]).toEqual(["Meu deck", "9"]);
+
+    // LigaMagic's own handler for the format may touch the lists: what we write wins.
+    form.querySelector("select")!.addEventListener("change", () => {
+      form.querySelector<HTMLTextAreaElement>('[name="txt_deck"]')!.value = "";
+    });
+    fillForm(form, { lists, details: { name: "Outro nome", formatId: "3" } });
+    expect([field("deck_nome"), field("deck_formato"), field("txt_deck")]).toEqual(["Outro nome", "3", "1 Sol Ring"]);
+  });
 });

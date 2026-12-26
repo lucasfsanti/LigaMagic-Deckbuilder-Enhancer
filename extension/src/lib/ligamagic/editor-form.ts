@@ -1,5 +1,5 @@
 // LigaMagic's deck editor form (`#formNewDeck` on `?view=dks/editar&id=`):
-// filling its five list fields, and reading the problems LigaMagic's own
+// filling its five list fields and the deck's name and format, and reading the problems LigaMagic's own
 // validation shows on it. Used by both saves: in a hidden frame on the deck
 // page (save-without-leaving-deck) and on the visible editor page (fallback).
 //
@@ -12,7 +12,7 @@
 // - An invalid commander or partner shows `#dks-commander-card-error` or
 //   `#dks-commanderparceiro-card-error`.
 
-import type { SaveLineCardIds, SaveListField, SaveLists } from "./save-handoff";
+import type { SaveDetails, SaveLineCardIds, SaveListField, SaveLists } from "./save-handoff";
 
 function setField(form: HTMLFormElement, name: string, value: string): void {
   const field = form.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`[name="${name}"]`);
@@ -69,8 +69,15 @@ export function keepEditorCommanderOrder(
   };
 }
 
-/** Writes the five list fields; every other field keeps what LigaMagic loaded. */
-export function fillForm(form: HTMLFormElement, { lists }: { lists: SaveLists }): void {
+/**
+ * Writes the five list fields, and the name and format when the user changed
+ * them; every other field keeps what LigaMagic loaded.
+ */
+export function fillForm(form: HTMLFormElement, { lists, details }: { lists: SaveLists; details?: SaveDetails }): void {
+  // The format first: picking it runs LigaMagic's own rules for the form
+  // (`mydecks.refreshRulesFormat`), and the lists are written over the result.
+  if (details?.formatId !== undefined) setField(form, "deck_formato", details.formatId);
+  if (details?.name !== undefined) setField(form, "deck_nome", details.name);
   const commanderChanged = !holds(fieldValue(form, "txt_deck_commander"), lists.commander, lists.commanderAliases);
   setField(form, "txt_deck_commander", lists.commander);
   // The chosen printing belongs to the old commander.

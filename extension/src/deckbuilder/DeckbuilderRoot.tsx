@@ -9,7 +9,7 @@ import type { NameLanguage } from "../lib/deck/display-name";
 import type { GroupingAxis, SortAxis } from "../lib/organizer/group-sort";
 import { isInsertAfter, resolveDragOutcome } from "../lib/organizer/resolve-drop";
 import { validateDeck } from "../lib/format/deck-validation";
-import { unknownFormat } from "../lib/format/formats";
+import { usesCommander } from "../lib/format/formats";
 import { FlaggedCardsContext, SingletonFormatContext } from "../ui/format-context";
 import { CardSelectionContext } from "../ui/selection-context";
 import { copyToClipboard } from "../ui/copy-to-clipboard";
@@ -17,6 +17,7 @@ import { SelectionBar } from "../ui/components/SelectionBar";
 import { SaveErrorPanel } from "../ui/components/SaveErrorPanel";
 import { isHorizontalView, tileVariantFor, type ViewMode } from "../ui/components/ZoneSection";
 import { DeckColumns } from "../ui/components/DeckColumns";
+import { DeckTitle } from "../ui/components/DeckTitle";
 import { DeckToolbar } from "../ui/components/DeckToolbar";
 import { DeckValidationButton } from "../ui/components/DeckValidationButton";
 import { checkDeck } from "../lib/validation/check-deck";
@@ -40,13 +41,12 @@ import { useAvailableUpdate } from "../ui/use-available-update";
 import { UpdateNotice } from "../ui/components/UpdateNotice";
 import { extractDeckId } from "../lib/deck/deck-id";
 import type { CaptureSource } from "../lib/capture/capture-emitter";
+import { defaultSaveStorage } from "../lib/ligamagic/save-handoff";
 import { useDeck } from "./use-deck";
+import { useDeckDetails } from "./use-deck-details";
 import { useZoneCollapse } from "./use-zone-collapse";
 import { useCardSelection } from "./use-card-selection";
 import { backgroundClient } from "../lib/messaging/client";
-
-/** A deck page that shows no format: nothing is checked. */
-const NO_FORMAT = unknownFormat("");
 
 export interface DeckbuilderRootProps {
   /** The page's capture emitter (see content-script.ts). */
@@ -85,7 +85,12 @@ export function DeckbuilderRoot({
   onCheckForAppUpdate,
 }: DeckbuilderRootProps) {
   const deckId = extractDeckId(new URL(pageUrl));
-  const format = deckFormat?.rules ?? NO_FORMAT;
+  // The deck's name and format: LigaMagic's, or what the user changed them to.
+  const [saveStorage] = useState(defaultSaveStorage);
+  const details = useDeckDetails({ savedName: deckName, savedFormat: deckFormat, deckId, saveStorage });
+  const { format } = details;
+  // Read out after a change of name or format: what the format's change found.
+  const [detailsNotice, setDetailsNotice] = useState("");
   // One per page: search and price lookups share the blocked state.
   const [ligamagic] = useState(() => {
     const gate = createRequestGate();
@@ -99,6 +104,7 @@ export function DeckbuilderRoot({
     ready,
     zoneError,
     moveCard,
+    followFormat,
     setQuantity,
     setPrice,
     removeCard,
@@ -115,6 +121,9 @@ export function DeckbuilderRoot({
   } = useDeck(captures, deckId, {
     priceLookup: ligamagic.priceLookup,
     singleton: format.singleton,
+    savedSingleton: deckFormat?.rules.singleton ?? false,
+    details: details.changes,
+    saveStorage,
     canSave: canEdit,
   });
   const [viewMode, setViewMode] = useState<ViewMode>("list");
@@ -185,6 +194,25 @@ export function DeckbuilderRoot({
   const { budget, legality } = validation;
   const hasCustomOrder = cards.some((c) => c.customOrder !== undefined);
 
+  // The fields are there from the start, so the bar doesn't change size, and
+  // work once the deck is on screen: a new format is checked against its cards.
+  const detailsEditable = canEdit && (pageStatus === "reading" || pageStatus === "ok");
+
+  function changeName(name: string) {
+    details.setName(name);
+    dismissSaveError();
+    setDetailsNotice(`Nome mudado para ${name}. Salve o deck para gravar no LigaMagic.`);
+  }
+
+  /** The new format's rules apply at once: legality, copies, deck size, budget and commander. */
+  function changeFormat(formatId: string) {
+    const next = details.setFormat(formatId);
+    const deck = followFormat(next);
+    const { problems } = checkDeck(deck, next, validateDeck(deck, next));
+    const found = problems.length === 0 ? "Nenhum problema encontrado" : `${problems.length} ${problems.length === 1 ? "problema" : "problemas"} no deck`;
+    setDetailsNotice(`Formato mudado para ${next.label || "sem formato"}. ${found}. Salve o deck para gravar no LigaMagic.`);
+  }
+
   /**
    * Moves a card and expands the zone it lands in so the result is visible
    * (Comandante and Comandante Parceiro are shown inside Main Deck).
@@ -253,10 +281,20 @@ export function DeckbuilderRoot({
         <header className="lmde-deckbar">
           <h1 className="lmde-visually-hidden">Deckbuilder Enhancer</h1>
           {readDeckMenu && <DeckMenu readEntries={readDeckMenu} onCheckForAppUpdate={onCheckForAppUpdate} />}
-          <div className="lmde-deckbar__title">
-            {deckName && <span className="lmde-deckbar__name">{deckName}</span>}
-            {deckFormat && <span className="lmde-deckbar__format">{deckFormat.label}</span>}
-          </div>
+          <DeckTitle
+            name={details.name}
+            formatLabel={details.formatLabel}
+            format={format}
+            onNameChange={detailsEditable ? changeName : undefined}
+            onFormatChange={detailsEditable ? changeFormat : undefined}
+            disabled={pageStatus !== "ok" || !ready}
+            unlistedFormat={deckFormat?.rules.ligamagicId === undefined ? (deckFormat?.label ?? "") : undefined}
+          />
+          {detailsEditable && ready && (
+            <span className="lmde-visually-hidden" role="status">
+              {detailsNotice}
+            </span>
+          )}
           {/* The deck's checks, beside "Salvar": its value (against the
               budget, in a budget format) and its legality. */}
           {pageStatus === "ok" && ready && (
@@ -368,7 +406,7 @@ export function DeckbuilderRoot({
                 filter={filter}
                 onFilterChange={setFilter}
                 collapsedZones={collapsedZones}
-                hasCommander={format.cardCountCap !== undefined}
+                hasCommander={usesCommander(format)}
                 onToggleCollapse={toggleZoneCollapsed}
                 onQuantityChange={setQuantity}
                 onRemoveCard={removeCard}

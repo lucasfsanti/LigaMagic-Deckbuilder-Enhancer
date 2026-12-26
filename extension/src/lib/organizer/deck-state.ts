@@ -73,6 +73,30 @@ export function moveCard(cards: DeckCard[], cardId: string, toZone: Zone): MoveR
   };
 }
 
+/** A card taken out of a commander zone, and the zone it was in. */
+export interface SetAsideCommander {
+  cardId: string;
+  zone: Zone;
+}
+
+/**
+ * The deck in a format without a commander: the cards in the commander zones
+ * go to Main Deck, so none is lost when the deck is saved.
+ */
+export function setCommandersAside(cards: DeckCard[]): { cards: DeckCard[]; setAside: SetAsideCommander[] } {
+  const setAside = cards.filter((c) => COMMANDER_ZONES.has(c.zone)).map((c) => ({ cardId: c.id, zone: c.zone }));
+  if (setAside.length === 0) return { cards, setAside };
+  return { cards: cards.map((c) => (COMMANDER_ZONES.has(c.zone) ? { ...c, zone: "mainDeck" as const } : c)), setAside };
+}
+
+/** Back in a format with a commander: the cards set aside that are still in Main Deck return, where their zone is free. */
+export function bringCommandersBack(cards: DeckCard[], setAside: SetAsideCommander[]): DeckCard[] {
+  return setAside.reduce(
+    (deck, { cardId, zone }) => (deck.some((c) => c.id === cardId && c.zone === "mainDeck") ? moveCard(deck, cardId, zone).cards : deck),
+    cards,
+  );
+}
+
 /** Updates a card's quantity, per deck-organizer's manual-quantity-edit requirement. */
 export function setCardQuantity(cards: DeckCard[], cardId: string, quantity: number): DeckCard[] {
   const safeQuantity = Math.max(0, Math.floor(quantity));

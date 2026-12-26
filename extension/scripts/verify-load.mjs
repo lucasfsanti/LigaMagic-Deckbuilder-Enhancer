@@ -205,16 +205,17 @@ await deck.waitForTimeout(300);
 await mainDeckRow.click({ button: "right" });
 const menuItems = await deck.getByRole("menuitem").allTextContents();
 report.check(
-  "right-click opens the card menu: quantity, moves, name, links and removal",
+  "right-click opens the card menu: select and copy name, quantity, moves, links and removal",
   JSON.stringify(menuItems) ===
     JSON.stringify([
+      "Selecionar",
+      "Copiar nome",
       "Aumentar quantidade",
       "Diminuir quantidade",
       "Mover para Comandante",
       "Mover para Comandante Parceiro",
       "Mover para Sideboard",
       "Mover para Maybeboard",
-      "Copiar nome",
       "Ver na LigaMagic",
       "Ver no Scryfall",
       "Excluir",
@@ -274,7 +275,7 @@ await waitForDeckbuilder(own, { enrichment: false });
 report.check(
   "deck bar shows the deck's name and LigaMagic's saved format",
   (await own.locator(".lmde-deckbar__name").textContent()) === "[500] Deck de Exemplo" &&
-    (await own.locator(".lmde-deckbar__format").textContent()) === "Commander 500",
+    (await own.locator(".lmde-deckbar__format .lmde-format-field__text").textContent()) === "Commander 500",
 );
 report.check("on the user's own deck, card search in that row", (await own.locator(".lmde-toolbar .lmde-search").count()) === 1);
 // Every deck bar and toolbar control has the same height.

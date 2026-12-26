@@ -116,6 +116,9 @@ flowchart LR
   menu para aumentar ou diminuir a quantidade, mover a carta de zona,
   selecioná-la, copiar o nome, abrir a carta no LigaMagic ou no Scryfall, ou
   excluí-la (o Comandante também).
+- ✏️ **Nome e formato editáveis** na barra do deck, nos seus decks: ao trocar
+  o formato, a validação é refeita na hora, e "Salvar" grava tudo no
+  LigaMagic.
 - 📋 **Copiar uma lista de cartas**: "Selecionar", no menu de uma carta,
   põe uma caixa de seleção em todas, em qualquer visualização e zona. No
   celular, também dá para segurar a carta e soltar sem mover (segurar e

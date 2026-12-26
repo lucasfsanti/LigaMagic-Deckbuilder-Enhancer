@@ -98,6 +98,14 @@ export function formatByLabel(label: string): FormatRules | undefined {
   return BY_LABEL.get(normalizeLabel(label));
 }
 
+/** LigaMagic's Conquest: a commander, in a deck size this table doesn't check. */
+const CONQUEST = "24";
+
+/** Whether LigaMagic's editor has the commander's fields in this format. */
+export function usesCommander(format: FormatRules): boolean {
+  return format.cardCountCap !== undefined || format.ligamagicId === CONQUEST;
+}
+
 /** A format this table does not know (or a deck with none): nothing is checked. */
 export function unknownFormat(label: string): FormatRules {
   return { ligamagicId: undefined, label, legality: NONE, singleton: false };

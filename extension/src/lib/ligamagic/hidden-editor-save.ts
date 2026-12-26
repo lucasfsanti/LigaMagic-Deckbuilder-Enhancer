@@ -5,7 +5,7 @@
 // Nothing is retried: every outcome other than "saved" goes back to the user.
 
 import { fillForm, keepEditorCommanderOrder, readEditorErrors, showsRejection, submitForm, type EditorErrors } from "./editor-form";
-import type { SaveLineCardIds, SaveLists } from "./save-handoff";
+import type { SaveDetails, SaveLineCardIds, SaveLists } from "./save-handoff";
 
 /**
  * How long the hidden editor may take to finish loading. Past it, a form
@@ -81,6 +81,8 @@ export interface HiddenSaveOptions {
   frame: HiddenFrame;
   lists: SaveLists;
   lineCardIds?: SaveLineCardIds;
+  /** The deck's new name and format, if changed. */
+  details?: SaveDetails;
   formTimeoutMs?: number;
   answerTimeoutMs?: number;
   /** How often to look for the form while the editor loads. */
@@ -100,6 +102,7 @@ export function saveInHiddenEditor({
   frame,
   lists,
   lineCardIds,
+  details,
   formTimeoutMs = HIDDEN_FORM_TIMEOUT_MS,
   answerTimeoutMs = HIDDEN_ANSWER_TIMEOUT_MS,
   pollMs = 200,
@@ -135,7 +138,7 @@ export function saveInHiddenEditor({
       // Step 2: LigaMagic's fields and button.
       try {
         ({ lists, lineCardIds } = keepEditorCommanderOrder(form, lists, lineCardIds));
-        fillForm(form, { lists });
+        fillForm(form, { lists, details });
         submitForm(form);
       } catch {
         finish({ kind: "unavailable", reason: "no-answer" });
@@ -196,7 +199,7 @@ export interface PreloadedEditor {
    * Fills and sends the editor's form. A frame is used once: after a save
    * that didn't go through, a fresh editor loads for the next try.
    */
-  save(input: { lists: SaveLists; lineCardIds?: SaveLineCardIds }): Promise<HiddenSaveOutcome>;
+  save(input: { lists: SaveLists; lineCardIds?: SaveLineCardIds; details?: SaveDetails }): Promise<HiddenSaveOutcome>;
   /** Removes the hidden frame. */
   dispose(): void;
 }
@@ -205,7 +208,7 @@ export interface PreloadOptions {
   now?: () => number;
   maxAgeMs?: number;
   /** Passed on to each save (tests). */
-  saveOptions?: Omit<HiddenSaveOptions, "frame" | "lists" | "lineCardIds">;
+  saveOptions?: Omit<HiddenSaveOptions, "frame" | "lists" | "lineCardIds" | "details">;
 }
 
 /**
@@ -226,14 +229,14 @@ export function preloadHiddenEditor(createFrame: () => HiddenFrame, options: Pre
   load();
 
   return {
-    save({ lists, lineCardIds }) {
+    save({ lists, lineCardIds, details }) {
       if (!frame || now() - loadedAt > maxAgeMs) {
         frame?.remove();
         load();
       }
       const used = frame!;
       frame = undefined;
-      return saveInHiddenEditor({ ...options.saveOptions, frame: used, lists, lineCardIds }).then((outcome) => {
+      return saveInHiddenEditor({ ...options.saveOptions, frame: used, lists, lineCardIds, details }).then((outcome) => {
         if (outcome.kind !== "saved" && !disposed) load();
         return outcome;
       });
