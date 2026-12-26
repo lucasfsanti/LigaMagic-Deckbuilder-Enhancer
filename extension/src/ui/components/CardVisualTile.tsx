@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { isBasicLand, isCommanderZone, type DeckCard } from "../../lib/deck/types";
 import { useIsFlaggedCard } from "../format-context";
+import { useCardSelected } from "../selection-context";
+import { CardCheckbox } from "./CardCheckbox";
 
 const FLAG_TITLE = "O LigaMagic não reconheceu esta linha";
 import { displayName, type NameLanguage } from "../../lib/deck/display-name";
@@ -32,6 +35,8 @@ interface CardVisualTileContentProps {
   onPriceChange?: (cardId: string, price: number | undefined) => void;
   /** Opens the card's menu (the same as a right-click) at a viewport point. */
   onOpenMenu?: (x: number, y: number) => void;
+  /** Selection mode: the card's checkbox, on the artwork's corner. */
+  checkbox?: ReactNode;
 }
 
 function CardVisualTileContent({
@@ -44,6 +49,7 @@ function CardVisualTileContent({
   onRemove,
   onPriceChange,
   onOpenMenu,
+  checkbox,
 }: CardVisualTileContentProps) {
   const { imageUrl, unresolved: artUnresolved } = resolveCardArt(card);
   const name = displayName(card, nameLanguage);
@@ -53,6 +59,7 @@ function CardVisualTileContent({
   return (
     <>
       <div className="lmde-tile__art">
+        {checkbox}
         {imageUrl ? (
           <img src={imageUrl} alt={name} className="lmde-tile__img" />
         ) : (
@@ -156,6 +163,7 @@ export function CardVisualTile({
   pinned,
   onPin,
 }: CardVisualTileProps) {
+  const selection = useCardSelected(card.id);
   const variantClass = `${variant !== "full" ? ` lmde-tile--${variant}` : ""}${illegal && variant !== "full" ? " lmde-tile--illegal" : ""}`;
   if (dragOverlay) {
     return (
@@ -177,6 +185,7 @@ export function CardVisualTile({
   const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({
     id: card.id,
     data: { card },
+    disabled: selection !== undefined,
   });
   // Applies the shift dnd-kit already computes for every other tile in this
   // group while one is being dragged over a new position — the "gap opens
@@ -187,15 +196,20 @@ export function CardVisualTile({
     <div
       ref={setNodeRef}
       data-card-id={card.id}
-      className={`lmde-tile${variantClass}${pinned ? " lmde-tile--pinned" : ""}${isDragging ? " lmde-tile--dragging" : ""}${className ? ` ${className}` : ""}`}
+      className={`lmde-tile${variantClass}${selection ? " lmde-tile--selecting" : ""}${selection?.selected ? " lmde-tile--selected" : ""}${pinned ? " lmde-tile--pinned" : ""}${isDragging ? " lmde-tile--dragging" : ""}${className ? ` ${className}` : ""}`}
       style={sortableStyle}
       onPointerEnter={onHover ? () => onHover(card) : undefined}
       {...listeners}
-      {...attributes}
+      // Selecting: the card's checkbox is what the keyboard and screen readers use.
+      {...(selection ? { tabIndex: -1 } : attributes)}
       onClick={
-        onTap || onPin
+        selection || onTap || onPin
           ? (e) => {
               if (!isCardTap(e)) return;
+              if (selection) {
+                selection.toggle();
+                return;
+              }
               onTap?.(card);
               onPin?.(card);
             }
@@ -217,10 +231,11 @@ export function CardVisualTile({
         illegal={illegal}
         overBudget={overBudget}
         nameLanguage={nameLanguage}
-        onQuantityChange={onQuantityChange}
+        onQuantityChange={selection ? undefined : onQuantityChange}
         onRemove={onRemove}
-        onPriceChange={onPriceChange}
-        onOpenMenu={onContextMenu ? (x, y) => onContextMenu(card, x, y) : undefined}
+        onPriceChange={selection ? undefined : onPriceChange}
+        onOpenMenu={onContextMenu && !selection ? (x, y) => onContextMenu(card, x, y) : undefined}
+        checkbox={selection && <CardCheckbox name={displayName(card, nameLanguage)} {...selection} />}
       />
     </div>
   );

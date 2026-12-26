@@ -3,6 +3,7 @@ import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent } from 
 import { innermostUnderPointer } from "../lib/organizer/collision";
 import { RemeasureOnScroll } from "../ui/components/RemeasureOnScroll";
 import { useDeckSensors } from "../ui/dnd-sensors";
+import { useTouchHold } from "../ui/use-touch-hold";
 import type { DeckCard, Zone } from "../lib/deck/types";
 import type { NameLanguage } from "../lib/deck/display-name";
 import type { GroupingAxis, SortAxis } from "../lib/organizer/group-sort";
@@ -14,6 +15,9 @@ import { DeckToolbar } from "../ui/components/DeckToolbar";
 import { DeckValidationButton } from "../ui/components/DeckValidationButton";
 import { checkDeck } from "../lib/validation/check-deck";
 import { useRevealCard } from "../deckbuilder/use-reveal-card";
+import { CardSelectionContext } from "../ui/selection-context";
+import { copyToClipboard } from "../ui/copy-to-clipboard";
+import { SelectionBar } from "../ui/components/SelectionBar";
 import { DeckTotals } from "../ui/components/DeckTotals";
 import { SaveButton } from "../ui/components/SaveButton";
 import { EMPTY_DECK_FILTER, type DeckFilter } from "../lib/organizer/deck-filter";
@@ -26,6 +30,7 @@ import { CardSearch } from "../ui/components/CardSearch";
 import { useDemoDeck } from "./use-demo-deck";
 import { lookupDemoCards, searchDemoCards } from "./demo-search";
 import { useZoneCollapse } from "../deckbuilder/use-zone-collapse";
+import { useCardSelection } from "../deckbuilder/use-card-selection";
 
 /**
  * Standalone, offline copy of DeckbuilderRoot (extension/src/deckbuilder/DeckbuilderRoot.tsx) for the
@@ -61,6 +66,19 @@ export function DemoRoot() {
   const [filter, setFilter] = useState<DeckFilter>(EMPTY_DECK_FILTER);
   const [draggedCard, setDraggedCard] = useState<DeckCard | undefined>();
   const { collapsedZones, toggleZoneCollapsed, expandZoneOf } = useZoneCollapse();
+  // The element holding the deck, for what looks a card up in it.
+  const tabRef = useRef<HTMLDivElement>(null);
+  // "Selecionar", in each card's menu: picking cards to copy as a list.
+  const selection = useCardSelection({
+    rootRef: tabRef,
+    cards,
+    filter,
+    collapsedZones,
+    groupingAxis,
+    sortAxis,
+    sortNameLanguage: nameLanguage,
+  });
+  const { active: selecting, toggle: toggleSelected } = selection;
   const [contextMenu, setContextMenu] = useState<{ card: DeckCard; x: number; y: number } | undefined>();
   const closeContextMenu = useCallback(() => setContextMenu(undefined), []);
   // On a phone, a tap on a card opens its sheet.
@@ -72,23 +90,29 @@ export function DemoRoot() {
   // Drag sensors for mouse, touch and keyboard (a finger lifts a card on a
   // long press, so a swipe scrolls the deck).
   const sensors = useDeckSensors();
+  // On a touch screen, a card held and let go in place is selected; held and
+  // moved, it is dragged.
+  const touchHold = useTouchHold();
   // A long press on a phone both lifts the card and, a moment later, fires
   // the browser's contextmenu: mid-drag, the card's menu stays shut.
   const draggingRef = useRef(false);
   const openContextMenu = useCallback((card: DeckCard, x: number, y: number) => {
-    if (!draggingRef.current) setContextMenu({ card, x, y });
-  }, []);
+    if (draggingRef.current) return;
+    // While selecting, holding a card on a small screen picks it, like a tap.
+    if (compact && selecting) toggleSelected(card.id);
+    else setContextMenu({ card, x, y });
+  }, [compact, selecting, toggleSelected]);
 
   const validation = validateDeck(cards, format);
   const deckCheck = checkDeck(cards, format, validation);
   // The validation details name cards: a click shows the card in the deck.
-  const tabRef = useRef<HTMLDivElement>(null);
   const revealCard = useRevealCard({ rootRef: tabRef, cards, filter, setFilter, expandZoneOf });
   const { budget, legality } = validation;
   const hasCustomOrder = cards.some((c) => c.customOrder !== undefined);
 
   function handleDragStart(event: DragStartEvent) {
     draggingRef.current = true;
+    touchHold.onDragStart();
     setDraggedCard(event.active.data.current?.card as DeckCard | undefined);
   }
 
@@ -100,6 +124,10 @@ export function DemoRoot() {
   function handleDragEnd(event: DragEndEvent) {
     draggingRef.current = false;
     setDraggedCard(undefined);
+    if (touchHold.wasHold(event)) {
+      selection.pick(String(event.active.id));
+      return;
+    }
     const outcome = resolveDragOutcome(
       event,
       cards,
@@ -119,7 +147,8 @@ export function DemoRoot() {
   }
 
   return (
-    <div className="lmde-tab" ref={tabRef}>
+    <CardSelectionContext.Provider value={selection.context}>
+    <div className={`lmde-tab${selection.active ? " lmde-tab--selecting" : ""}`} ref={tabRef} onKeyDown={selection.onKeyDown}>
       {/* The demo has no LigaMagic page around it: the orange header stands
           in for LigaMagic's own site header. */}
       <header className="lmde-tab__header">
@@ -187,6 +216,7 @@ export function DemoRoot() {
           sensors={sensors}
           collisionDetection={innermostUnderPointer}
           onDragStart={handleDragStart}
+          onDragMove={touchHold.onDragMove}
           onDragEnd={handleDragEnd}
           onDragCancel={() => {
                 draggingRef.current = false;
@@ -230,6 +260,7 @@ export function DemoRoot() {
               ))}
           </DragOverlay>
         </DndContext>
+        {selection.active && <SelectionBar {...selection.bar} copyText={copyToClipboard} />}
       </div>
 
       {contextMenu && (
@@ -241,6 +272,8 @@ export function DemoRoot() {
           onMove={moveCardToZone}
           onRemove={removeCard}
           onQuantityChange={setQuantity}
+          onSelect={selection.pick}
+          selected={selection.isSelected(contextMenu.card.id)}
           onClose={closeContextMenu}
         />
       )}
@@ -252,9 +285,12 @@ export function DemoRoot() {
           onMove={moveCardToZone}
           onRemove={removeCard}
           onQuantityChange={setQuantity}
+          onSelect={selection.pick}
+          selected={selection.isSelected(sheetCard.id)}
           onClose={closeSheet}
         />
       )}
     </div>
+    </CardSelectionContext.Provider>
   );
 }

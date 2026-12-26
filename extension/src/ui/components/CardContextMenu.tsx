@@ -15,6 +15,9 @@ export interface CardContextMenuProps {
   onRemove: (cardId: string) => void;
   /** Omitted: no "Aumentar/Diminuir quantidade" items. */
   onQuantityChange?: (cardId: string, quantity: number) => void;
+  /** Selects or unselects the card (selection mode). Omitted: no "Selecionar". */
+  onSelect?: (cardId: string) => void;
+  selected?: boolean;
   /** Copies text to the clipboard; defaults to the browser's clipboard. */
   copyText?: (text: string) => void;
   /** Opens a page in a new tab; defaults to window.open. */
@@ -75,9 +78,9 @@ export function contextMenuPoint(event: React.MouseEvent<HTMLElement>): { x: num
 }
 
 /**
- * Right-click menu on a card: quantity up and down (not for the commander
- * slots, which hold one card), "Mover para <zona>" for every other zone,
- * copy the name, open the card on LigaMagic or Scryfall, and "Excluir".
+ * Right-click menu on a card: select the card and copy its name, quantity up
+ * and down (not for the commander slots, which hold one card), "Mover para
+ * <zona>" for every other zone, open it on LigaMagic or Scryfall, and "Excluir".
  * Keyboard: arrows move between items, Enter/Space activates, Escape or Tab
  * closes; a click outside, a scroll or losing window focus also closes it.
  */
@@ -89,6 +92,8 @@ export function CardContextMenu({
   onMove,
   onRemove,
   onQuantityChange,
+  onSelect,
+  selected,
   copyText,
   openPage,
   onClose,
@@ -154,8 +159,8 @@ export function CardContextMenu({
   }
 
   const name = displayName(card, nameLanguage);
-  const actions = cardActions(card, { nameLanguage, onMove, onRemove, onQuantityChange, copyText, openPage });
-  const groups = [actions.quantity, actions.move, actions.links, actions.remove].filter((group) => group.length > 0);
+  const actions = cardActions(card, { nameLanguage, onMove, onRemove, onQuantityChange, onSelect, selected, copyText, openPage });
+  const groups = [actions.pick, actions.quantity, actions.move, actions.links, actions.remove].filter((group) => group.length > 0);
 
   function choose(action: CardAction) {
     action.run();

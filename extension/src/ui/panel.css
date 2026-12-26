@@ -50,6 +50,8 @@
   --lmde-primary: #ff5a00;
   --lmde-primary-strong: #c74600;
   --lmde-primary-hover: #b84100;
+  /* A selected card's row (selection mode). */
+  --lmde-selected-bg: #fff1e8;
   --lmde-focus-ring: 0 0 0 0.2rem rgba(255, 90, 0, 0.35);
 
   /* Status: LigaMagic's green and red. Text uses the darker green; the
@@ -3727,5 +3729,234 @@ button.lmde-validation__card:focus-visible {
 
   .lmde-save-error__actions {
     flex-wrap: wrap;
+  }
+}
+
+/* ---------- Selection mode ("Selecionar", in a card's menu) ---------- */
+
+/* A card's checkbox: first in its row, on a tile's top-left corner. */
+.lmde-card-check {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--lmde-primary-strong);
+  cursor: pointer;
+}
+
+/* The whole card is what a click picks. */
+.lmde-card--selecting,
+.lmde-tile--selecting {
+  cursor: pointer;
+}
+
+.lmde-card--selected,
+.lmde-card--selected:hover {
+  background: var(--lmde-selected-bg);
+  box-shadow: inset 3px 0 0 var(--lmde-primary);
+}
+
+.lmde-tile--selecting .lmde-card-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--lmde-bg);
+  box-shadow: 0 0 0 2px var(--lmde-bg), 0 1px 4px 2px rgba(0, 0, 0, 0.35);
+}
+
+.lmde-tab .lmde-tile--selecting .lmde-card-check:focus-visible {
+  box-shadow: 0 0 0 2px var(--lmde-bg), 0 0 0 5px var(--lmde-primary);
+}
+
+.lmde-tile--selected .lmde-tile__art,
+.lmde-stack > .lmde-tile--selected:last-child:hover .lmde-tile__art {
+  box-shadow: 0 0 0 3px var(--lmde-primary);
+}
+
+/* In a stack, only the strip left in view is framed: a frame around the
+   whole card would run down the sides of the cards covering it. */
+.lmde-stack > .lmde-tile--selected:not(:last-child):not(:hover) .lmde-tile__art {
+  box-shadow: none;
+}
+
+.lmde-stack > .lmde-tile--selected:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  height: var(--lmde-stack-strip);
+  border: 3px solid var(--lmde-primary);
+  border-bottom: 0;
+  border-radius: var(--lmde-radius-card) var(--lmde-radius-card) 0 0;
+  pointer-events: none;
+}
+
+/* Compact grid: the quantity makes room for the checkbox. */
+.lmde-tile--selecting.lmde-tile--compact .lmde-tile__qty-badge {
+  left: 34px;
+}
+
+/* Stacks: at the name bar's right end, the left one holding the quantity
+   and the name. Small enough for the strip each card leaves in view. */
+.lmde-tile--selecting.lmde-tile--stack .lmde-card-check {
+  top: 5px;
+  left: auto;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+}
+
+/*
+  The selection's bar (SelectionBar.tsx): over the bottom of the screen, so
+  it stays in reach anywhere in the deck. Under the menus, like the corner.
+*/
+.lmde-selection {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 30;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 10px 12px 10px 18px;
+  border: 1px solid var(--lmde-line-strong);
+  border-radius: var(--lmde-radius-card);
+  background: var(--lmde-bg);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.lmde-selection__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.lmde-selection__count {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lmde-selection__result {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lmde-selection__result--ok {
+  color: var(--lmde-status-good);
+}
+
+.lmde-selection__result--failed {
+  color: var(--lmde-status-bad);
+}
+
+.lmde-selection__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lmde-selection__copy,
+.lmde-selection__button,
+.lmde-selection__exit {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--lmde-line-strong);
+  border-radius: var(--lmde-radius);
+  background: var(--lmde-bg);
+  color: var(--lmde-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lmde-selection__copy {
+  border-color: var(--lmde-primary-strong);
+  background: var(--lmde-primary-strong);
+  color: #ffffff;
+}
+
+.lmde-selection__copy:hover:not(:disabled) {
+  background: var(--lmde-primary-hover);
+}
+
+.lmde-selection__button:hover:not([aria-disabled="true"]),
+.lmde-selection__exit:hover {
+  background: var(--lmde-bg-hover);
+}
+
+.lmde-selection__copy:disabled,
+.lmde-selection__button[aria-disabled="true"] {
+  border-color: var(--lmde-line);
+  background: var(--lmde-bg-raised);
+  color: var(--lmde-text-soft);
+  cursor: default;
+}
+
+.lmde-selection__exit {
+  width: 36px;
+  padding: 0;
+  border-color: transparent;
+  font-size: 15px;
+}
+
+/* Room for the bar under the deck's last rows. */
+.lmde-tab--selecting {
+  padding-bottom: 96px;
+}
+
+@media (max-width: 900px) {
+  /* The bar takes the corner's place until the selection is over. */
+  .lmde-tab--selecting .lmde-corner {
+    display: none;
+  }
+}
+
+/* Phones: the bar spans the screen, its buttons in a row below the count. */
+@media (max-width: 640px) {
+  .lmde-tab--selecting {
+    padding-bottom: 136px;
+  }
+
+  .lmde-selection {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    transform: none;
+    max-width: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  /* One line, so the bar keeps its height when the result shows. */
+  .lmde-selection__text {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding-right: 40px;
+  }
+
+  .lmde-selection__copy,
+  .lmde-selection__button {
+    flex: 1 1 auto;
+    height: 40px;
+    padding: 0 8px;
+  }
+
+  .lmde-selection__exit {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    height: 34px;
   }
 }

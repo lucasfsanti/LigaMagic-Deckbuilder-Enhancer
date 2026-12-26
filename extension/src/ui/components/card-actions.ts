@@ -1,5 +1,6 @@
 import { ZONES, isCommanderZone, type DeckCard, type Zone } from "../../lib/deck/types";
 import { displayName, type NameLanguage } from "../../lib/deck/display-name";
+import { copyToClipboard } from "../copy-to-clipboard";
 import { ZONE_LABELS } from "./ZoneSection";
 import { MAX_QUANTITY, MIN_QUANTITY } from "./QuantityField";
 
@@ -14,7 +15,7 @@ export function scryfallCardUrl(card: Pick<DeckCard, "name">): string {
 }
 
 export function defaultCopyText(text: string) {
-  void navigator.clipboard?.writeText(text);
+  void copyToClipboard(text);
 }
 
 /**
@@ -33,6 +34,10 @@ export interface CardActionHandlers {
   onRemove: (cardId: string) => void;
   /** Omitted: no quantity actions. */
   onQuantityChange?: (cardId: string, quantity: number) => void;
+  /** Selects the card (or unselects it), turning selection mode on. Omitted: no "Selecionar". */
+  onSelect?: (cardId: string) => void;
+  /** The card is already selected: the action is "Desmarcar". */
+  selected?: boolean;
   /** Copies text to the clipboard; defaults to the browser's clipboard. */
   copyText?: (text: string) => void;
   /** Opens a page in a new tab; defaults to window.open. */
@@ -48,11 +53,13 @@ export interface CardAction {
 
 /** A card's actions, in groups (a menu draws a separator between them). */
 export interface CardActions {
+  /** Select the card, copy its name. */
+  pick: CardAction[];
   /** Aumentar/Diminuir quantidade: empty for the commander slots, which hold one card. */
   quantity: CardAction[];
   /** "Mover para <zona>", for every other zone. */
   move: CardAction[];
-  /** Copy the name, open the card on LigaMagic or Scryfall. */
+  /** Open the card on LigaMagic or Scryfall. */
   links: CardAction[];
   /** Excluir. */
   remove: CardAction[];
@@ -68,6 +75,8 @@ export function cardActions(card: DeckCard, handlers: CardActionHandlers): CardA
     onMove,
     onRemove,
     onQuantityChange,
+    onSelect,
+    selected = false,
     copyText = defaultCopyText,
     openPage = defaultOpenPage,
   } = handlers;
@@ -88,13 +97,16 @@ export function cardActions(card: DeckCard, handlers: CardActionHandlers): CardA
         ]
       : [];
   return {
+    pick: [
+      ...(onSelect ? [{ label: selected ? "Desmarcar" : "Selecionar", run: () => onSelect(card.id) }] : []),
+      { label: "Copiar nome", run: () => copyText(name) },
+    ],
     quantity,
     move: ZONES.filter((zone) => zone !== card.zone).map((zone) => ({
       label: `Mover para ${ZONE_LABELS[zone]}`,
       run: () => onMove(card.id, zone),
     })),
     links: [
-      { label: "Copiar nome", run: () => copyText(name) },
       { label: "Ver na LigaMagic", run: () => openPage(ligaMagicCardUrl(card)) },
       { label: "Ver no Scryfall", run: () => openPage(scryfallCardUrl(card)) },
     ],

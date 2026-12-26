@@ -27,6 +27,7 @@ Uma extensão de navegador que adiciona controle de orçamento e verificação d
 - 🔤 Mostra o custo de mana de cada carta com os ícones oficiais do LigaMagic na visão em Lista, inclusive por face em cartas de dois lados ou custo dividido.
 - 🔎 Oferece um só filtro de nome para todas as zonas, sem afetar orçamento, contagem de cartas, legalidade ou gráficos.
 - ➕ A busca de cartas mostra, em cada resultado, o custo de mana da carta (do Scryfall, numa só consulta por busca) e quantas cópias o deck já tem em cada zona.
+- 📋 "Selecionar", no menu de cada carta (e na janela dela, no celular), ou segurar uma carta com o dedo e soltar sem mover (segurar e mover arrasta), liga o modo de seleção com aquela carta marcada: a partir daí, um clique ou toque na carta (ou Espaço na caixa dela) marca ou desmarca, em qualquer visualização e zona, e a seleção se mantém ao filtrar, reagrupar, ordenar ou mover. "Copiar lista" copia as marcadas, uma por linha, como `<quantidade> <nome em inglês>`, na ordem do deck e com as quantidades ainda não salvas; o mesmo nome em duas zonas vira uma linha só. "Selecionar todas" pega o que está à mostra (segue o filtro e deixa de fora as zonas recolhidas). Esc ou "✕" sai do modo.
 - 💾 "Salvar" grava o deck no LigaMagic pelo editor do próprio LigaMagic, carregado num frame invisível da página do deck: a validação e o envio são os do LigaMagic, e a aba não sai do deck. Se ele recusar o deck, a mensagem dele e as linhas que ele marcou como inválidas aparecem no deckbuilder, com as cartas correspondentes marcadas; se o editor não puder ser usado em segundo plano, "Abrir no editor do LigaMagic" salva pelo editor visível. Busca e "Salvar" só aparecem nos decks do próprio usuário.
 - 🌐 Alterna o nome exibido de cada carta entre inglês e português (LigaMagic) via um toggle na barra do deck.
 - 🎨 Usa a identidade visual do LigaMagic (cores, fonte Open Sans e componentes), para não destoar do site.
@@ -208,6 +209,7 @@ node scripts/verify-zone-collapse.mjs      # recolher/expandir zonas, soltar num
 node scripts/verify-header-link.mjs  # atalho "Meus Decks" no cabeçalho do LigaMagic, em várias larguras
 node scripts/verify-header-and-gap-preview.mjs  # cabeçalho das zonas e prévia de espaço ao arrastar
 node scripts/verify-reapply-sort.mjs  # ordem manual por arraste: "Ordenar por" mostra "Ordem manual", e escolher de novo a ordenação ativa (mouse, teclado, menu "Exibição" do celular) reordena
+node scripts/verify-card-selection.mjs  # "Selecionar" no menu da carta: seleção nas quatro visualizações, lista na área de transferência de verdade, cópia recusada pelo navegador, teclado e celular (segurar seleciona, segurar e mover arrasta)
 node scripts/verify-mana-cost-and-filter.mjs    # ícones de custo de mana e filtro universal
 node scripts/verify-legality.mjs  # formato lido do deck + legalidade nesse formato
 node scripts/verify-charts.mjs  # gráficos: abas, curva por cor, dica com as cartas, clique que filtra o deck, legenda, teclado, custos × fontes, tipos e celular

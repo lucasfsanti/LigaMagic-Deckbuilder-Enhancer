@@ -138,6 +138,21 @@ function toDeckCard(captured: CapturedCard, singleton: boolean): DeckCard {
 }
 
 /**
+ * A capture gives every card a new id. A new capture of the same page keeps
+ * the ids its cards already have, by name and zone, so what refers to a card
+ * by id (the selected cards, the open sheet) still finds it.
+ */
+function carryOverIds(fresh: DeckCard[], previous: DeckCard[]): DeckCard[] {
+  const keyOf = (card: DeckCard) => `${card.zone}|${card.name.trim().toLowerCase()}`;
+  const known = new Map<string, string[]>();
+  for (const card of previous) known.set(keyOf(card), [...(known.get(keyOf(card)) ?? []), card.id]);
+  return fresh.map((card) => {
+    const id = known.get(keyOf(card))?.shift();
+    return id === undefined ? card : { ...card, id };
+  });
+}
+
+/**
  * A new capture of the same page (LigaMagic's scripts change the page as it
  * loads) keeps the Scryfall data its cards already have, by name, so the
  * deck doesn't fall back to "Outros" while the same lookup runs again.
@@ -243,7 +258,7 @@ export function useDeck(
       setCards(returning.workingCopy);
       return;
     }
-    setCards((previous) => carryOverEnrichment(fresh, previous));
+    setCards((previous) => carryOverEnrichment(carryOverIds(fresh, previous), previous));
   }, [captured, deckId, saveStorage, singleton]);
 
   // The deck shows once its cards have their Scryfall data (type, color, mana

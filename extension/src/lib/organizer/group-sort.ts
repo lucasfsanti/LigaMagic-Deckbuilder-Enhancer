@@ -1,4 +1,4 @@
-import type { DeckCard, GroupingAxis, Zone } from "../deck/types";
+import { ZONES, isCommanderZone, type DeckCard, type GroupingAxis, type Zone } from "../deck/types";
 import { displayName, type NameLanguage } from "../deck/display-name";
 
 export type { GroupingAxis };
@@ -300,6 +300,24 @@ export function groupAndSortZone(
   if (groupingAxis === "color") return groupByColor(cards, sortAxis, sortNameLanguage);
   if (groupingAxis === "cmc") return groupByCmc(cards, sortAxis, sortNameLanguage);
   return groupByType(cards, sortAxis, sortNameLanguage);
+}
+
+/**
+ * The deck in the order the deckbuilder shows it: the commander zones, then
+ * Main Deck, Sideboard and Maybeboard, each in its groups' order.
+ */
+export function cardsInDeckOrder(
+  cards: DeckCard[],
+  groupingAxis: GroupingAxis,
+  sortAxis: SortAxis,
+  sortNameLanguage: NameLanguage,
+): DeckCard[] {
+  const byZone = groupCardsByZone(cards);
+  return ZONES.flatMap((zone) =>
+    isCommanderZone(zone)
+      ? byZone[zone]
+      : groupAndSortZone(byZone[zone], groupingAxis, sortAxis, sortNameLanguage).flatMap((group) => group.cards),
+  );
 }
 
 export function groupCardsByZone(cards: DeckCard[]): Record<Zone, DeckCard[]> {
