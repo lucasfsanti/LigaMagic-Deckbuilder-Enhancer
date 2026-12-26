@@ -14,6 +14,7 @@ import {
   type PendingSave,
   type SaveStorage,
 } from "../lib/ligamagic/save-handoff";
+import { asksForVerification } from "../lib/ligamagic/verification-page";
 import { fillForm, keepEditorCommanderOrder, showsRejection, submitForm } from "../lib/ligamagic/editor-form";
 
 export { fillForm, showsRejection };
@@ -57,6 +58,20 @@ export function runEditorSave(deps: EditorSaveDeps): EditorSaveRun | undefined {
     while (cleanups.length) cleanups.pop()?.();
   };
 
+  // An anti-robot verification in place of the editor: it stays on screen,
+  // with nothing over it. The save waits for it however long it takes, so its
+  // age counts from when the user leaves that page.
+  const verifying = !findForm(doc) && asksForVerification(doc);
+  let stopRenewing = () => {};
+  if (verifying) {
+    const renew = () => writePendingSave(storage, deckId, { ...entry, createdAt: now() });
+    const view = doc.defaultView;
+    view?.addEventListener("pagehide", renew);
+    stopRenewing = () => view?.removeEventListener("pagehide", renew);
+    cleanups.push(() => stopRenewing());
+    if (entry.status === "submitted") return { done: Promise.resolve("no-form"), stop };
+  }
+
   // Back on the editor after submitting: LigaMagic re-rendered it, so it
   // didn't take the save. Leave its messages visible and offer the way back.
   if (entry.status === "submitted") {
@@ -64,8 +79,12 @@ export function runEditorSave(deps: EditorSaveDeps): EditorSaveRun | undefined {
     return { done: Promise.resolve("rejected"), stop };
   }
 
-  const removeOverlay = showOverlay(doc);
-  cleanups.push(removeOverlay);
+  let removeOverlay = () => {};
+  const coverPage = () => {
+    removeOverlay = showOverlay(doc);
+    cleanups.push(removeOverlay);
+  };
+  if (!verifying) coverPage();
 
   function restore(saved: PendingSave) {
     writePendingSave(storage, deckId!, { ...saved, status: "restore" });
@@ -77,11 +96,13 @@ export function runEditorSave(deps: EditorSaveDeps): EditorSaveRun | undefined {
     cleanups.push(showReturnButton(doc, () => restore(saved)));
   }
 
-  const done = waitForForm(doc, FORM_TIMEOUT_MS, cleanups).then((form) => {
+  const done = waitForForm(doc, verifying ? undefined : FORM_TIMEOUT_MS, cleanups).then((form) => {
     if (!form) {
       giveUp(entry);
       return "no-form" as const;
     }
+    stopRenewing();
+    if (verifying) coverPage();
     fillForm(form, { lists: keepEditorCommanderOrder(form, entry.lists).lists, details: entry.details });
     const submitted: PendingSave = { ...entry, status: "submitted" };
     writePendingSave(storage, deckId, submitted);
@@ -121,16 +142,20 @@ export function runEditorSave(deps: EditorSaveDeps): EditorSaveRun | undefined {
   return { done, stop };
 }
 
-function waitForForm(doc: Document, timeoutMs: number, cleanups: Array<() => void>): Promise<HTMLFormElement | undefined> {
-  const find = () => doc.querySelector<HTMLFormElement>("form#formNewDeck") ?? undefined;
-  const found = find();
+function findForm(doc: Document): HTMLFormElement | undefined {
+  return doc.querySelector<HTMLFormElement>("form#formNewDeck") ?? undefined;
+}
+
+/** LigaMagic's form, once it shows up; undefined past `timeoutMs`, if given. */
+function waitForForm(doc: Document, timeoutMs: number | undefined, cleanups: Array<() => void>): Promise<HTMLFormElement | undefined> {
+  const found = findForm(doc);
   if (found) return Promise.resolve(found);
   return new Promise((resolve) => {
     const observer = new MutationObserver(() => {
-      const form = find();
+      const form = findForm(doc);
       if (form) finish(form);
     });
-    const timer = setTimeout(() => finish(undefined), timeoutMs);
+    const timer = timeoutMs === undefined ? undefined : setTimeout(() => finish(undefined), timeoutMs);
     function finish(form: HTMLFormElement | undefined) {
       observer.disconnect();
       clearTimeout(timer);

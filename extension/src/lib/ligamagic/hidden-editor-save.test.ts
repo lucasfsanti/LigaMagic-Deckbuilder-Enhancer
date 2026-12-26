@@ -413,3 +413,45 @@ describe("preloadHiddenEditor", () => {
     expect(frames).toHaveLength(1);
   });
 });
+
+describe("an anti-robot verification in the hidden frame", () => {
+  const verification = () =>
+    new DOMParser().parseFromString(readFileSync(path.join(process.cwd(), "test/fixtures/ligamagic-verification/cloudflare.html"), "utf8"), "text/html");
+  afterEach(() => vi.useRealTimers());
+
+  it("in place of the editor, ends the save soon, with nothing sent", async () => {
+    vi.useFakeTimers();
+    const frame = fakeFrame();
+    frame.load(EDITOR, verification());
+    const done = saveInHiddenEditor({ frame, lists: LISTS });
+    await vi.advanceTimersByTimeAsync(3000);
+    await expect(done).resolves.toEqual({ kind: "unavailable", reason: "verification" });
+    expect(submits).toHaveLength(0);
+    expect(frame.removed).toBe(true);
+  });
+
+  it("in answer to the form, isn't taken for a saved or rejected deck", async () => {
+    vi.useFakeTimers();
+    const frame = fakeFrame();
+    const done = saveInHiddenEditor({ frame, lists: LISTS });
+    frame.load(EDITOR, editorDoc());
+    await vi.advanceTimersByTimeAsync(200);
+    expect(submits).toHaveLength(1);
+    frame.load(EDITOR, verification());
+    await vi.advanceTimersByTimeAsync(3000);
+    await expect(done).resolves.toEqual({ kind: "unavailable", reason: "verification" });
+  });
+
+  it("that the browser passes by itself lets the save go on", async () => {
+    vi.useFakeTimers();
+    const frame = fakeFrame();
+    frame.load(EDITOR, verification());
+    const done = saveInHiddenEditor({ frame, lists: LISTS });
+    await vi.advanceTimersByTimeAsync(1000);
+    frame.load(EDITOR, editorDoc());
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(submits).toHaveLength(1);
+    frame.load(DECK, new DOMParser().parseFromString("<html></html>", "text/html"));
+    await expect(done).resolves.toEqual({ kind: "saved" });
+  });
+});

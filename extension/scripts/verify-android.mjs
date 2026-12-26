@@ -24,6 +24,7 @@ import {
   SECOND_DECK_URL,
   SAMPLE_DECK,
   ligaMagicShell,
+  fixture,
   createReport,
   deckbuilderShown,
 } from "./lib/fixture-harness.mjs";
@@ -93,9 +94,11 @@ const context = await browser.newContext({ viewport: { width: 412, height: 915 }
 const errors = [];
 context.on("weberror", (webError) => errors.push(String(webError.error())));
 
+const VERIFICATION_URL = "https://www.ligamagic.com.br/?view=dks/deck&id=9";
 const pages = {
   [DECK_URL]: SAMPLE_DECK,
   [SECOND_DECK_URL]: SAMPLE_DECK,
+  [VERIFICATION_URL]: fixture("ligamagic-verification/cloudflare.html"),
 };
 await context.route(/^https:\/\/(www\.)?ligamagic\.com\.br\//, (route) => {
   const raw = pages[route.request().url()];
@@ -248,6 +251,17 @@ try {
     .waitForFunction((id) => Boolean(document.getElementById(id)), OPEN_BUTTON_ID, { timeout: 10000 })
     .then(() => true, () => false);
   report.check("the next deck page opens on LigaMagic's page, with the floating button", openButtonShown && !(await deckbuilderShown(page)));
+
+  // LigaMagic asking for an anti-robot verification: the app shows it as it is.
+  const shows = (id) => page.evaluate((id) => (document.getElementById(id)?.style.display ?? "none") !== "none", id);
+  await page.goto(VERIFICATION_URL, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1000);
+  const withOriginal = (await shows(HOST_ID)) || (await shows(OPEN_BUTTON_ID));
+  local.set("deckbuilderView", '"deckbuilder"');
+  await page.goto(VERIFICATION_URL, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1000);
+  const withDeckbuilder = (await shows(HOST_ID)) || (await shows(OPEN_BUTTON_ID));
+  report.check("an anti-robot verification shows with nothing over it", !withOriginal && !withDeckbuilder);
 } finally {
   await browser.close();
 }

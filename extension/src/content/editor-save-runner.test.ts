@@ -203,3 +203,36 @@ describe("runEditorSave (ligamagic-deck-save)", () => {
     run?.stop();
   });
 });
+
+describe("an anti-robot verification in place of the editor", () => {
+  const VERIFICATION = '<div class="cf-turnstile"></div>';
+  const stored = (storage: ReturnType<typeof memoryStorage>) => JSON.parse(storage.getItem(pendingSaveKey("1"))!) as PendingSave;
+
+  it.each(["pending", "submitted"] as const)("stays uncovered, and a %s save waits as long as it takes", (status) => {
+    document.body.innerHTML = VERIFICATION;
+    const storage = memoryStorage();
+    storage.setItem(pendingSaveKey("1"), JSON.stringify(entry({ status })));
+    let time = NOW;
+    const run = runEditorSave({ url: EDITOR_URL, doc: document, storage, now: () => time, navigate: vi.fn() });
+    expect(document.getElementById(SAVE_OVERLAY_ID)).toBeNull();
+    expect(document.getElementById(SAVE_RETURN_ID)).toBeNull();
+
+    time += PENDING_SAVE_MAX_AGE_MS * 5;
+    window.dispatchEvent(new Event("pagehide"));
+    expect(stored(storage)).toMatchObject({ createdAt: time, status });
+    run?.stop();
+  });
+
+  it("solved in place, the save goes on and isn't sent twice", async () => {
+    document.body.innerHTML = VERIFICATION;
+    const storage = memoryStorage();
+    storage.setItem(pendingSaveKey("1"), JSON.stringify(entry()));
+    const { run } = start(storage);
+    document.body.innerHTML = fixtureBody;
+    expect(await run?.done).toBe("submitted");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(stored(storage).status).toBe("submitted");
+    expect(requestSubmit).toHaveBeenCalledTimes(1);
+    run?.stop();
+  });
+});

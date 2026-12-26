@@ -328,6 +328,20 @@ export function useDeck(
     return () => globalThis.removeEventListener?.("beforeunload", onBeforeUnload);
   }, []);
 
+  // Back from LigaMagic's editor with the browser keeping this page as it was
+  // (bfcache): the save it left for didn't happen here, and the edits are
+  // still on screen, so it is over and the editor has nothing left to send.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || !savingRef.current) return;
+      savingRef.current = false;
+      setSaving(false);
+      if (deckId && saveStorage) deletePendingSave(saveStorage, deckId);
+    };
+    globalThis.addEventListener?.("pageshow", onPageShow);
+    return () => globalThis.removeEventListener?.("pageshow", onPageShow);
+  }, [deckId, saveStorage]);
+
   function pendingEntry(lists: SaveLists, status: PendingSave["status"]): PendingSave {
     return { createdAt: now(), status, lists, details, workingCopy: cards, manualPrices: collectManualPrices(cards) };
   }
@@ -335,7 +349,8 @@ export function useDeck(
   /**
    * "Salvar" (save-without-leaving-deck): fills and sends the form of
    * LigaMagic's editor, preloaded in a hidden frame. Saved → reloads this page through the `submitted` hand-off, which
-   * shows the deck as LigaMagic now has it. Otherwise the edits stay and
+   * shows the deck as LigaMagic now has it. An anti-robot verification →
+   * goes on in LigaMagic's editor in this tab. Otherwise the edits stay and
    * `saveError` says why. Returns false when it can't start.
    */
   function startSave(): boolean {
@@ -368,6 +383,9 @@ export function useDeck(
         }
         savingRef.current = false;
         setSaving(false);
+        // A verification the user can't see in the hidden frame: this tab
+        // goes to the editor, which shows it and, once solved, saves.
+        if (outcome.kind === "unavailable" && outcome.reason === "verification" && openEditorSave()) return;
         setSaveError(outcome);
       });
     return true;

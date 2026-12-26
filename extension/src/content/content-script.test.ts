@@ -228,3 +228,62 @@ describe("content script and the save hand-off (ligamagic-deck-save)", () => {
     expect(result.host.isVisible()).toBe(true);
   });
 });
+
+describe("an anti-robot verification in place of the deck", () => {
+  const VERIFICATION = '<div class="main-wrapper"><div class="cf-turnstile"></div></div>';
+  const DECK = '<div id="dk-val-1-1"><div class="pdeck-block"></div></div>';
+  const pendingKey = "ligamagic-deckbuilder-enhancer:pendingSave:1";
+
+  it.each(["deckbuilder", "original"])("stays on screen with nothing over it, with '%s' stored", async (view) => {
+    document.body.innerHTML = VERIFICATION;
+    const store = new MemoryStore();
+    await store.set(DECKBUILDER_VIEW_KEY, view);
+    const { loadUi } = fakeUi();
+    const result = start({ store, loadUi })!;
+    await result.ready;
+    expect(loadUi).not.toHaveBeenCalled();
+    expect(result.host.isVisible()).toBe(false);
+    expect(result.openButton.host.style.display).toBe("none");
+    expect(document.querySelector("[data-lmde-hidden]")).toBeNull();
+  });
+
+  it("gives way to the deckbuilder when the deck comes in its place", async () => {
+    document.body.innerHTML = VERIFICATION;
+    const { loadUi } = fakeUi();
+    const result = start({ loadUi })!;
+    await result.ready;
+    document.querySelector(".main-wrapper")!.outerHTML = DECK;
+    await vi.waitFor(() => expect(loadUi).toHaveBeenCalledTimes(1));
+    expect(result.host.isVisible()).toBe(true);
+  });
+
+  it("added late, takes the deckbuilder off the page", async () => {
+    document.body.innerHTML = "<main></main>";
+    const result = start({ loadUi: fakeUi().loadUi })!;
+    await result.ready;
+    expect(result.host.isVisible()).toBe(true);
+    document.querySelector("main")!.innerHTML = VERIFICATION;
+    await vi.waitFor(() => expect(result.host.isVisible()).toBe(false));
+    expect(document.querySelector("main")!.hasAttribute("data-lmde-hidden")).toBe(false);
+  });
+
+  it("beside a deck (a login dialog's captcha), changes nothing", async () => {
+    document.body.innerHTML = DECK + VERIFICATION;
+    const { loadUi } = fakeUi();
+    const result = start({ loadUi })!;
+    await result.ready;
+    expect(result.host.isVisible()).toBe(true);
+  });
+
+  it("restores the edits of a save the editor never sent", async () => {
+    const data = new Map([
+      [
+        pendingKey,
+        JSON.stringify({ createdAt: Date.now(), status: "pending", lists: { commander: "", partner: "", main: "", side: "", maybe: "" }, workingCopy: [], manualPrices: {} }),
+      ],
+    ]);
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+    await start({ loadUi: fakeUi().loadUi, sessionStorage: storage })!.ready;
+    expect(JSON.parse(data.get(pendingKey)!).status).toBe("restore");
+  });
+});

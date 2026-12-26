@@ -13,6 +13,8 @@ const LIST_LABELS: Record<SaveListField, string> = {
 const UNAVAILABLE_TEXT = {
   "no-editor":
     "Não consegui abrir o editor do LigaMagic em segundo plano. Ele pode estar pedindo uma verificação ou um novo login. Nada foi enviado.",
+  verification:
+    "O LigaMagic pediu uma verificação anti-robô, e o deck não foi salvo. Abra o editor do LigaMagic para resolvê-la e salvar por lá.",
   "unexpected-page":
     "O LigaMagic respondeu com outra página, talvez uma verificação ou um novo login. O deck não foi salvo em segundo plano.",
   "no-answer":

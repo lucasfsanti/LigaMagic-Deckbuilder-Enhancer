@@ -9,7 +9,8 @@ import { createOpenButton, type OpenButton } from "./open-button";
 import { getDeckbuilderView, setDeckbuilderView } from "./view-preference";
 import type { DeckbuilderUiModule, MountedDeckbuilder } from "./deckbuilder-contract";
 import { runEditorSave } from "./editor-save-runner";
-import { readPendingSave, type SaveStorage } from "../lib/ligamagic/save-handoff";
+import { isFresh, readPendingSave, writePendingSave, type PendingSave, type SaveStorage } from "../lib/ligamagic/save-handoff";
+import { asksForVerification } from "../lib/ligamagic/verification-page";
 import { extractDeckId } from "../lib/deck/deck-id";
 
 export interface ContentScriptDeps {
@@ -42,7 +43,9 @@ export interface RunningContentScript {
  * the editor, that is all it does. On deck views it captures the page into an
  * in-memory emitter, then shows either the deckbuilder over the page or
  * LigaMagic's own page with a floating "Deckbuilder Enhancer" button, per the
- * remembered view choice.
+ * remembered view choice. When LigaMagic answers with an anti-robot
+ * verification in place of the deck, that page is left on screen, with
+ * nothing over it, until the deck shows up.
  */
 export function startContentScript(deps: ContentScriptDeps): RunningContentScript | undefined {
   const headerLink = isLigaMagicHost(deps.url) ? addHeaderLink(deps) : undefined;
@@ -76,12 +79,16 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
     return mounting;
   }
 
+  // Whether the page is a verification, to be solved before there is a deck.
+  let verifying = false;
+
   function showOriginal(): void {
     host.hide();
-    openButton.show();
+    if (!verifying) openButton.show();
   }
 
   async function showDeckbuilder(): Promise<void> {
+    if (verifying) return;
     openButton.hide();
     host.show();
     try {
@@ -103,12 +110,26 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
   // A save coming back from LigaMagic's editor opens the deckbuilder, to show
   // the saved deck or restore the unsaved one, whatever view was remembered.
   const deckId = extractDeckId(deps.url);
-  const returningSave = deckId && deps.sessionStorage ? readPendingSave(deps.sessionStorage, deckId) : undefined;
-  const ready = getDeckbuilderView(deps.store).then((view) =>
-    view === "original" && returningSave?.status !== "submitted" && returningSave?.status !== "restore"
-      ? showOriginal()
-      : showDeckbuilder(),
-  );
+  const returningSave = deckId && deps.sessionStorage ? takeReturningSave(deps.sessionStorage, deckId) : undefined;
+  const showChosenView = () =>
+    getDeckbuilderView(deps.store).then((view) =>
+      view === "original" && returningSave?.status !== "submitted" && returningSave?.status !== "restore"
+        ? showOriginal()
+        : showDeckbuilder(),
+    );
+
+  // Solving it usually loads the page again. Checked on every capture all
+  // the same: a captcha can be added late, and the deck can come in its place.
+  const stopCheckingVerification = captures.subscribe((result) => {
+    const asks = result.status === "unrecognized-page" && asksForVerification(deps.doc);
+    if (asks === verifying) return;
+    verifying = asks;
+    if (asks) {
+      host.hide();
+      openButton.hide();
+    } else void showChosenView();
+  });
+  const ready = showChosenView();
 
   return {
     captures,
@@ -119,12 +140,30 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
     ready,
     stop() {
       stopWatching();
+      stopCheckingVerification();
       mounted?.unmount();
       host.destroy();
       openButton.destroy();
       headerLink?.destroy();
     },
   };
+}
+
+/**
+ * The save this deck page comes back from. One the editor never sent (the
+ * user left its verification, or its page didn't load) becomes a deck to
+ * restore, so the edits it holds aren't lost.
+ */
+function takeReturningSave(storage: SaveStorage, deckId: string): PendingSave | undefined {
+  const entry = readPendingSave(storage, deckId);
+  if (entry?.status !== "pending" || !isFresh(entry, Date.now())) return entry;
+  const restored: PendingSave = { ...entry, status: "restore" };
+  try {
+    writePendingSave(storage, deckId, restored);
+  } catch {
+    return entry;
+  }
+  return restored;
 }
 
 /** The link is an extra: if LigaMagic's header breaks it, the deckbuilder still runs. */

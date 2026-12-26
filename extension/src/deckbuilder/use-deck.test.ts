@@ -619,6 +619,27 @@ describe("useDeck save (ligamagic-deck-save)", () => {
     expect(result.current.isDirty).toBe(true);
   });
 
+  it("when LigaMagic asks for a verification, goes on in its editor in this tab, keeping the edits", async () => {
+    const verification = vi.fn(async (): Promise<HiddenSaveOutcome> => ({ kind: "unavailable", reason: "verification" }));
+    const { result, storage, navigate } = await renderDeck(memoryStorage(), vi.fn(), verification);
+    act(() => result.current.moveCard("c4", "mainDeck"));
+    act(() => {
+      result.current.startSave();
+    });
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("https://www.ligamagic.com.br/?view=dks/editar&id=42"));
+    const key = "ligamagic-deckbuilder-enhancer:pendingSave:42";
+    expect(JSON.parse(storage.data.get(key) ?? "null")).toMatchObject({ status: "pending", lists: { main: "1 Sol Ring\n1 Rhystic Study\n10 Forest" } });
+    expect(result.current.saveError).toBeUndefined();
+
+    // Back without solving it, on a page the browser kept: the save is over, the edits are there.
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    });
+    expect(result.current.saving).toBe(false);
+    expect(result.current.isDirty).toBe(true);
+    expect(storage.data.has(key)).toBe(false);
+  });
+
   it("'Abrir no editor do LigaMagic' hands the lists, working copy and manual prices to the editor in this tab", async () => {
     const { result, storage, navigate } = await renderDeck();
     act(() => result.current.setPrice("c2", 3.5));

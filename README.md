@@ -156,8 +156,11 @@ flowchart LR
   sair da página com elas. Se o LigaMagic recusar o deck, a mensagem dele
   aparece logo abaixo da barra do deck e as cartas que ele não reconheceu
   ganham um "!" vermelho. Se o editor não puder ser usado em segundo plano
-  (uma verificação ou um novo login, por exemplo), "Abrir no editor do
-  LigaMagic" salva pelo editor visível, como antes.
+  (um novo login, por exemplo), "Abrir no editor do LigaMagic" salva pelo
+  editor visível, como antes.
+- 🤖 **Verificação anti-robô à mostra**: quando o LigaMagic pede uma, ao
+  abrir ou ao salvar o deck, ela aparece na tela, sem o deckbuilder por
+  cima. Resolvida, o deckbuilder abre, ou o salvamento segue sozinho.
 - ✏️ **Edição inline** de quantidade e preço, direto na lista: a
   quantidade fica à esquerda do nome, em todos os formatos.
 - 🌐 **Nomes no idioma do LigaMagic**: os nomes das cartas seguem a opção

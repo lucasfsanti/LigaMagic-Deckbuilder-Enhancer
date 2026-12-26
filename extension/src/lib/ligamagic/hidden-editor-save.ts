@@ -5,6 +5,7 @@
 // Nothing is retried: every outcome other than "saved" goes back to the user.
 
 import { fillForm, keepEditorCommanderOrder, readEditorErrors, showsRejection, submitForm, type EditorErrors } from "./editor-form";
+import { asksForVerification } from "./verification-page";
 import type { SaveDetails, SaveLineCardIds, SaveLists } from "./save-handoff";
 
 /**
@@ -15,10 +16,18 @@ export const HIDDEN_FORM_TIMEOUT_MS = 30000;
 /** How long LigaMagic may take to answer the submitted form. */
 export const HIDDEN_ANSWER_TIMEOUT_MS = 30000;
 
+/**
+ * How long a verification may stay in the hidden editor before the save gives
+ * up on it: one the browser passes by itself moves on within this time.
+ */
+export const HIDDEN_VERIFICATION_GRACE_MS = 3000;
+
 export type HiddenSaveUnavailable =
   /** LigaMagic's form never appeared: nothing was submitted. */
   | "no-editor"
-  /** The frame ended on a page that is neither the editor nor the deck (a verification challenge, a login). */
+  /** LigaMagic asks for an anti-robot verification, which the user can't see in the hidden frame: not saved. */
+  | "verification"
+  /** The frame ended on a page that is neither the editor nor the deck (a login). */
   | "unexpected-page"
   /** No answer after submitting: the save may or may not have gone through. */
   | "no-answer";
@@ -85,7 +94,8 @@ export interface HiddenSaveOptions {
   details?: SaveDetails;
   formTimeoutMs?: number;
   answerTimeoutMs?: number;
-  /** How often to look for the form while the editor loads. */
+  verificationGraceMs?: number;
+  /** How often to look for the form while the editor loads, and for a verification. */
   pollMs?: number;
 }
 
@@ -105,6 +115,7 @@ export function saveInHiddenEditor({
   details,
   formTimeoutMs = HIDDEN_FORM_TIMEOUT_MS,
   answerTimeoutMs = HIDDEN_ANSWER_TIMEOUT_MS,
+  verificationGraceMs = HIDDEN_VERIFICATION_GRACE_MS,
   pollMs = 200,
 }: HiddenSaveOptions): Promise<HiddenSaveOutcome> {
   return new Promise((resolve) => {
@@ -117,6 +128,7 @@ export function saveInHiddenEditor({
       settled = true;
       timers.forEach(clearTimeout);
       clearInterval(poll);
+      clearInterval(verificationPoll);
       offLoad();
       frame.remove();
       resolve(outcome);
@@ -152,10 +164,22 @@ export function saveInHiddenEditor({
       timers.push(setTimeout(() => finish({ kind: "unavailable", reason: "no-answer" }), answerTimeoutMs));
     };
 
-    // A preloaded frame that already ended on another page (a verification
-    // challenge, a login) won't show the form.
+    // A verification in the frame, before the form or in answer to it.
+    const verifying = () => {
+      const doc = frame.document;
+      return doc !== undefined && !doc.querySelector("form#formNewDeck") && asksForVerification(doc);
+    };
+    let verifyingMs = 0;
+    const verificationPoll = setInterval(() => {
+      verifyingMs = verifying() ? verifyingMs + pollMs : 0;
+      if (verifyingMs >= verificationGraceMs) finish({ kind: "unavailable", reason: "verification" });
+    }, pollMs);
+
+    // A preloaded frame that already ended on another page (a login) won't
+    // show the form.
     const startView = viewOf(frame.href);
-    if (startView !== undefined && startView !== "dks/editar" && frame.document?.readyState === "complete") {
+    if (startView !== undefined && startView !== "dks/editar" && frame.document?.readyState === "complete" && !verifying()) {
+      clearInterval(verificationPoll);
       frame.remove();
       resolve({ kind: "unavailable", reason: "unexpected-page" });
       return;
@@ -171,6 +195,7 @@ export function saveInHiddenEditor({
 
     // Step 4: where the submitted form leads.
     const offLoad = frame.onLoad(() => {
+      if (verifying()) return;
       const view = viewOf(frame.href);
       if (!submitted) {
         if (view !== undefined && view !== "dks/editar") finish({ kind: "unavailable", reason: "unexpected-page" });
