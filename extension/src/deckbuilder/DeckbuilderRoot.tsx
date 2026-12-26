@@ -306,6 +306,7 @@ export function DeckbuilderRoot({
                 format={format}
                 cards={cards}
                 nameLanguage={nameLanguage}
+                totals={validation}
                 onShowCard={revealCard}
               />
             </div>

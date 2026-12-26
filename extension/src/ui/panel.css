@@ -2983,6 +2983,45 @@ button.lmde-validation__card:focus-visible {
   line-height: 1.45;
 }
 
+/* The deck's value, on a phone only: colored as in the deck bar. */
+.lmde-validation__value {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--lmde-radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.lmde-validation__value--ok {
+  color: var(--lmde-status-good);
+  background: var(--lmde-status-good-soft);
+}
+
+.lmde-validation__value--over {
+  color: var(--lmde-status-bad);
+  background: var(--lmde-status-bad-soft);
+}
+
+.lmde-validation__value--neutral {
+  color: var(--lmde-text);
+  background: var(--lmde-bg-raised);
+}
+
+.lmde-validation__amount {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.lmde-validation__cap {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lmde-validation__value-details {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
 .lmde-validation__sheet .lmde-validation__item {
   padding: 6px 0;
 }
@@ -3727,8 +3766,11 @@ button.lmde-validation__card:focus-visible {
     gap: 6px;
   }
 
-  /* Icon and number only; the button's name still says it all. */
+  /* Icon and number only; the button's name still says it all. It also
+     opens the deck's value, which has no room in the bar. */
   .lmde-validation__button {
+    justify-content: center;
+    min-width: 40px;
     padding: 0 8px;
     font-size: 13px;
   }
@@ -3754,14 +3796,6 @@ button.lmde-validation__card:focus-visible {
     flex: 1 1 auto;
     min-width: 0;
     max-width: none;
-  }
-
-  .lmde-total {
-    padding: 0 8px;
-  }
-
-  .lmde-total__amount {
-    font-size: 14px;
   }
 
   /* Search results: the zone and "Adicionar" go under the card's name. */

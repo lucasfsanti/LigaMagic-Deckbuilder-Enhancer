@@ -56,6 +56,13 @@ await waitForDeckbuilder(c10Page);
 const caps = await budgetCaps(c10Page);
 report.check("Commander 10 checks the budget", (await budgetChecks(c10Page)) === 1, JSON.stringify(caps));
 const budgetFill = await c10Page.locator(".lmde-deckbar .lmde-total").first().getAttribute("class");
+// On a phone, where the value isn't in the bar, a cifrão says it is above the budget.
+await c10Page.setViewportSize({ width: 360, height: 740 });
+await c10Page.waitForTimeout(300);
+const overIcon = c10Page.locator(".lmde-deckbar .lmde-validation__over-budget");
+const barFits = await c10Page.locator(".lmde-deckbar").evaluate((el) => el.scrollWidth <= el.clientWidth);
+report.check("on a phone, a cifrão beside the invalid icon marks the budget passed", (await overIcon.isVisible()) && barFits);
+await c10Page.screenshot({ path: "verify-legality-phone.png" });
 report.check("Commander 10 budget uses its own R$10 cap (the sample deck costs ~R$47)", budgetFill?.includes("lmde-total--over") ?? false, budgetFill);
 
 await modernPage.screenshot({ path: "verify-legality-modern.png" });

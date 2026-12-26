@@ -88,12 +88,15 @@ report.check("removing the banned card updates the count at once", (await button
 // --- Phone: a sheet from the bottom ---
 await page.setViewportSize({ width: 412, height: 860 });
 await page.waitForTimeout(300);
+report.check("a phone's deck bar has the validation, not the deck's value", (await page.locator(".lmde-deckbar .lmde-total").count()) === 0 && !(await button.textContent()).includes("R$"));
 await button.click();
 const sheet = page.locator("dialog.lmde-sheet-layer");
 // After its rise.
 await page.waitForTimeout(400);
 const sheetBox = await sheet.locator(".lmde-sheet").boundingBox().catch(() => null);
 report.check("on a phone the details are a sheet at the bottom of the screen", Boolean(sheetBox) && Math.round(sheetBox.y + sheetBox.height) === 860, JSON.stringify(sheetBox));
+const value = await sheet.getByRole("region", { name: "Valor do deck" }).textContent();
+report.check("the sheet opens with the deck's value and its share of the budget", /^R\$[\d.,]+ de R\$500,00\d+% do limite/.test(value), value);
 await page.screenshot({ path: "verify-validation-phone.png" });
 await sheet.getByRole("button", { name: "Fechar" }).click();
 report.check("'Fechar' closes it", (await sheet.count()) === 0);
