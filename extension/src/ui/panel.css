@@ -2849,6 +2849,19 @@ input[type="number"] {
   flex-shrink: 0;
 }
 
+/* On a phone, in a budget format: whether the deck fits the budget. */
+.lmde-validation__budget {
+  flex-shrink: 0;
+}
+
+.lmde-validation__budget--ok {
+  color: var(--lmde-status-good);
+}
+
+.lmde-validation__budget--over {
+  color: var(--lmde-status-bad);
+}
+
 .lmde-validation--valid .lmde-validation__icon {
   color: var(--lmde-status-good-fill);
 }

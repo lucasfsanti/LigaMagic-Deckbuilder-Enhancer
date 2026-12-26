@@ -31,6 +31,8 @@ const CATEGORY_TITLE: Record<ProblemCategory, string> = {
   zones: "Comandante e zonas",
 };
 
+const BUDGET_LABEL = { ok: ", dentro do limite", over: ", acima do limite" } as const;
+
 function problems(count: number): string {
   return `${count} ${count === 1 ? "problema" : "problemas"}`;
 }
@@ -78,10 +80,10 @@ function StateIcon({ state }: { state: DeckCheck["state"] }) {
   );
 }
 
-/** A cifrão beside the state's icon: the deck is above its budget. */
-function OverBudgetIcon() {
+/** A cifrão beside the state's icon: green within the budget, red above it. */
+function BudgetIcon({ state }: { state: "ok" | "over" }) {
   return (
-    <svg className="lmde-validation__icon lmde-validation__over-budget" width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" fill="none">
+    <svg className={`lmde-validation__budget lmde-validation__budget--${state}`} width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" fill="none">
       <circle cx="8" cy="8" r="7.5" fill="currentColor" />
       <path
         d="M10.4 5.9C10.1 5 9.2 4.6 8 4.6c-1.4 0-2.4.6-2.4 1.6 0 2.3 4.9 1.2 4.9 3.6 0 1-1.1 1.6-2.5 1.6-1.3 0-2.3-.5-2.6-1.4M8 3.2v9.6"
@@ -198,7 +200,7 @@ function ValidationDetails({
  * each card a link to it in the deck: a panel under the button, or a sheet
  * from the bottom of a small screen. Esc or a click outside closes them.
  * On a phone the deck's value isn't in the bar (DeckTotals): it opens the
- * sheet, and a cifrão on the button says when it is above the budget.
+ * sheet, and in a budget format a cifrão on the button says whether it fits.
  */
 export function DeckValidationButton({ check, legality, format, cards, nameLanguage, totals, onShowCard }: DeckValidationButtonProps) {
   const popover = usePopover(() => {
@@ -209,7 +211,7 @@ export function DeckValidationButton({ check, legality, format, cards, nameLangu
   const compact = useCompactLayout();
   const phone = useCompactLayout(PHONE_LAYOUT_QUERY);
   const total = phone && totals ? describeTotal(totals) : undefined;
-  const overBudget = total?.state === "over";
+  const budgetState = total && total.state !== "neutral" ? total.state : undefined;
   const { count, words, full } = summarize(check, format);
   const close = () => {
     popover.setOpen(false);
@@ -238,11 +240,11 @@ export function DeckValidationButton({ check, legality, format, cards, nameLangu
         aria-haspopup="dialog"
         aria-expanded={popover.open}
         aria-controls={popover.open && !compact ? popover.panelId : undefined}
-        aria-label={total ? `Validação: ${full}. ${total.label}${overBudget ? ", acima do limite" : ""}` : `Validação: ${full}`}
+        aria-label={total ? `Validação: ${full}. ${total.label}${budgetState ? BUDGET_LABEL[budgetState] : ""}` : `Validação: ${full}`}
         title={full}
         onClick={() => popover.setOpen((open) => !open)}
       >
-        {overBudget && <OverBudgetIcon />}
+        {budgetState && <BudgetIcon state={budgetState} />}
         <StateIcon state={check.state} />
         <span className="lmde-validation__short">
           {count && <span className="lmde-validation__number">{count}</span>}

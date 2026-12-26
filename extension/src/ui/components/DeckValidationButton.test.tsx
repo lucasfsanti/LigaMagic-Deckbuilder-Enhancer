@@ -158,7 +158,7 @@ describe("DeckValidationButton's label on a phone", () => {
     const cards = [{ ...CARDS[0]!, pageLowestPrice: 548 }];
     const { button } = renderButton(INVALID, { totals: { budget: calculateBudget(cards, 500) } });
     expect(button.getAttribute("aria-label")).toBe("Validação: 4 problemas em Commander 500. Valor total: R$548,00 de R$500,00, acima do limite");
-    expect(button.querySelector(".lmde-validation__over-budget")).toBeTruthy();
+    expect(button.querySelector(".lmde-validation__budget--over")).toBeTruthy();
     expect(button.textContent).not.toContain("R$");
     fireEvent.click(button);
     const sheet = screen.getByRole("dialog", { name: "Valor e validação do deck" });
@@ -168,15 +168,18 @@ describe("DeckValidationButton's label on a phone", () => {
     expect(within(sheet).getByText("Balance")).toBeTruthy();
   });
 
-  it("has no cifrão while the deck is within its budget", () => {
+  it("has a green cifrão while the deck is within its budget", () => {
     phone();
     const { button } = renderButton(INVALID, { totals: { budget: calculateBudget(CARDS, 500) } });
-    expect(button.querySelector(".lmde-validation__over-budget")).toBeNull();
+    expect(button.querySelector(".lmde-validation__budget--ok")).toBeTruthy();
+    expect(button.querySelector(".lmde-validation__budget--over")).toBeNull();
+    expect(button.getAttribute("aria-label")).toContain("de R$500,00, dentro do limite");
   });
 
   it("shows a plain value in a format with no budget", () => {
     phone();
     const { button } = renderButton({ state: "valid", problems: [], notices: [] }, { totals: { value: calculateDeckValue(CARDS) } });
+    expect(button.querySelector(".lmde-validation__budget")).toBeNull();
     fireEvent.click(button);
     expect(screen.getByRole("region", { name: "Valor do deck" }).textContent).toBe("R$2,00Este formato não tem limite de valor");
   });
