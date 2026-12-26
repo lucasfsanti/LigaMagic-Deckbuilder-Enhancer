@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import type { DeckCard } from "../../lib/deck/types";
 import { calculateBudget, calculateDeckValue } from "../../lib/budget/calculate-budget";
@@ -23,6 +23,14 @@ const tip = (el: Element | null | undefined) =>
   Array.from(el?.querySelectorAll(".lmde-total__tip-line") ?? []).map((l) => l.textContent);
 
 describe("DeckTotals", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stays out of a phone's bar: the validation's sheet shows it", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 640px)", addEventListener: () => {}, removeEventListener: () => {} }));
+    const { container } = render(<DeckTotals budget={calculateBudget([card(480)], 500)} />);
+    expect(container.innerHTML).toBe("");
+  });
+
   it("colors a value within the budget green, with its share of the budget on hover", () => {
     const { container } = render(<DeckTotals budget={calculateBudget([card(480)], 500)} />);
     const totals = container.querySelectorAll(".lmde-total");

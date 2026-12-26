@@ -7,7 +7,8 @@ import { PROBLEM_CATEGORIES, type DeckCheck, type DeckProblem, type ProblemCateg
 import type { LegalityResult } from "../../lib/legality/check-legality";
 import { usePopover } from "./use-popover";
 import { BottomSheet } from "./BottomSheet";
-import { useCompactLayout } from "../use-compact-layout";
+import { describeTotal, type DeckTotalsProps } from "./DeckTotals";
+import { PHONE_LAYOUT_QUERY, useCompactLayout } from "../use-compact-layout";
 
 export interface DeckValidationButtonProps {
   check: DeckCheck;
@@ -17,6 +18,8 @@ export interface DeckValidationButtonProps {
   /** The deck's cards, to name the ones a problem is about. */
   cards: DeckCard[];
   nameLanguage: NameLanguage;
+  /** The deck's value: on a phone, the button stands for it too, and the sheet shows it. */
+  totals?: DeckTotalsProps;
   /** Shows a card in the deck (scrolls to it, highlights it). Omitted: the cards are named, not linked. */
   onShowCard?: (cardId: string) => void;
 }
@@ -27,6 +30,8 @@ const CATEGORY_TITLE: Record<ProblemCategory, string> = {
   budget: "Orçamento",
   zones: "Comandante e zonas",
 };
+
+const BUDGET_LABEL = { ok: ", dentro do limite", over: ", acima do limite" } as const;
 
 function problems(count: number): string {
   return `${count} ${count === 1 ? "problema" : "problemas"}`;
@@ -75,6 +80,22 @@ function StateIcon({ state }: { state: DeckCheck["state"] }) {
   );
 }
 
+/** A cifrão beside the state's icon: green within the budget, red above it. */
+function BudgetIcon({ state }: { state: "ok" | "over" }) {
+  return (
+    <svg className={`lmde-validation__budget lmde-validation__budget--${state}`} width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" fill="none">
+      <circle cx="8" cy="8" r="7.5" fill="currentColor" />
+      <path
+        d="M10.4 5.9C10.1 5 9.2 4.6 8 4.6c-1.4 0-2.4.6-2.4 1.6 0 2.3 4.9 1.2 4.9 3.6 0 1-1.1 1.6-2.5 1.6-1.3 0-2.3-.5-2.6-1.4M8 3.2v9.6"
+        stroke="#ffffff"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function ProblemItem({
   problem,
   card,
@@ -102,6 +123,19 @@ function ProblemItem({
   );
 }
 
+/** The deck's value and how it stands against the budget, at the top of a phone's sheet. */
+function ValueSection({ total }: { total: NonNullable<ReturnType<typeof describeTotal>> }) {
+  return (
+    <section className={`lmde-validation__value lmde-validation__value--${total.state}`} aria-label="Valor do deck">
+      <p className="lmde-validation__amount">
+        {total.amount}
+        {total.cap && <span className="lmde-validation__cap"> de {total.cap}</span>}
+      </p>
+      <p className="lmde-validation__value-details">{total.details.join(" · ")}</p>
+    </section>
+  );
+}
+
 /** The details: the verdict, the problems by category, what wasn't checked, the format. */
 function ValidationDetails({
   check,
@@ -110,7 +144,7 @@ function ValidationDetails({
   nameLanguage,
   onShowCard,
   full,
-}: Omit<DeckValidationButtonProps, "legality"> & { full: string }) {
+}: Omit<DeckValidationButtonProps, "legality" | "totals"> & { full: string }) {
   const byId = new Map(cards.map((c) => [c.id, c]));
   const sections: ReactNode[] = PROBLEM_CATEGORIES.map((category) => {
     const listed = check.problems.filter((p) => p.category === category);
@@ -165,14 +199,19 @@ function ValidationDetails({
  * checked ("Não verificado"). A click opens the details, grouped by kind,
  * each card a link to it in the deck: a panel under the button, or a sheet
  * from the bottom of a small screen. Esc or a click outside closes them.
+ * On a phone the deck's value isn't in the bar (DeckTotals): it opens the
+ * sheet, and in a budget format a cifrão on the button says whether it fits.
  */
-export function DeckValidationButton({ check, legality, format, cards, nameLanguage, onShowCard }: DeckValidationButtonProps) {
+export function DeckValidationButton({ check, legality, format, cards, nameLanguage, totals, onShowCard }: DeckValidationButtonProps) {
   const popover = usePopover(() => {
     // The panel's first card link, or its verdict, takes focus.
     const panel = popover.rootRef.current?.querySelector<HTMLElement>(".lmde-validation__panel");
     (panel?.querySelector<HTMLElement>("button") ?? panel)?.focus();
   });
   const compact = useCompactLayout();
+  const phone = useCompactLayout(PHONE_LAYOUT_QUERY);
+  const total = phone && totals ? describeTotal(totals) : undefined;
+  const budgetState = total && total.state !== "neutral" ? total.state : undefined;
   const { count, words, full } = summarize(check, format);
   const close = () => {
     popover.setOpen(false);
@@ -201,10 +240,11 @@ export function DeckValidationButton({ check, legality, format, cards, nameLangu
         aria-haspopup="dialog"
         aria-expanded={popover.open}
         aria-controls={popover.open && !compact ? popover.panelId : undefined}
-        aria-label={`Validação: ${full}`}
+        aria-label={total ? `Validação: ${full}. ${total.label}${budgetState ? BUDGET_LABEL[budgetState] : ""}` : `Validação: ${full}`}
         title={full}
         onClick={() => popover.setOpen((open) => !open)}
       >
+        {budgetState && <BudgetIcon state={budgetState} />}
         <StateIcon state={check.state} />
         <span className="lmde-validation__short">
           {count && <span className="lmde-validation__number">{count}</span>}
@@ -213,7 +253,8 @@ export function DeckValidationButton({ check, legality, format, cards, nameLangu
       </button>
       {popover.open &&
         (compact ? (
-          <BottomSheet title="Validação do deck" className="lmde-validation__sheet" onClose={close}>
+          <BottomSheet title={total ? "Valor e validação do deck" : "Validação do deck"} className="lmde-validation__sheet" onClose={close}>
+            {total && <ValueSection total={total} />}
             {details}
           </BottomSheet>
         ) : (

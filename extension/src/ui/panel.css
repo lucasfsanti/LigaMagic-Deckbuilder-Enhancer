@@ -2094,6 +2094,126 @@ input[type="number"] {
   border: 1px solid var(--lmde-line-strong);
 }
 
+/* On the user's own deck, the name is a button that turns into a field, and
+   the format a select. The negative margins line their text up with the
+   plain text of a read-only deck, in a bar of the same height. */
+.lmde-name-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  align-self: flex-start;
+  box-sizing: border-box;
+  margin: -2px 0 0 -7px;
+  padding: 0 6px;
+  font-family: inherit;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--lmde-radius);
+  cursor: pointer;
+}
+
+.lmde-name-button__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lmde-name-button:disabled,
+.lmde-format-field__select:disabled {
+  cursor: default;
+}
+
+.lmde-name-button__icon {
+  flex: none;
+  color: var(--lmde-text-soft);
+}
+
+.lmde-name-button:hover:not(:disabled) {
+  background: var(--lmde-bg-hover);
+  border-color: var(--lmde-line-strong);
+}
+
+.lmde-name-input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin: -2px 0 0 -7px;
+  padding: 0 6px;
+  font-family: inherit;
+  background: var(--lmde-bg);
+  border: 1px solid var(--lmde-line-strong);
+  border-radius: var(--lmde-radius);
+}
+
+.lmde-name-input[aria-invalid="true"] {
+  border-color: var(--lmde-status-bad);
+}
+
+.lmde-deckbar__title {
+  position: relative;
+}
+
+.lmde-name-error {
+  position: absolute;
+  top: 100%;
+  left: -7px;
+  z-index: 1;
+  margin-top: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #ffffff;
+  background: var(--lmde-status-bad);
+  border-radius: var(--lmde-radius);
+}
+
+.lmde-format-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  align-self: flex-start;
+  box-sizing: border-box;
+  margin: 0 0 -2px -7px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--lmde-radius);
+}
+
+.lmde-format-field:hover:not(:has(:disabled)) {
+  background: var(--lmde-bg-hover);
+  border-color: var(--lmde-line-strong);
+}
+
+.lmde-format-field:focus-within {
+  outline: 2px solid var(--lmde-primary-strong);
+  outline-offset: 1px;
+}
+
+.lmde-format-field__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lmde-format-field__chevron {
+  flex: none;
+}
+
+.lmde-format-field__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font: 400 14px var(--lmde-font-body);
+  opacity: 0;
+  cursor: pointer;
+}
+
 .lmde-deckbar .lmde-tab__save {
   border-color: var(--lmde-primary-strong);
 }
@@ -2729,6 +2849,19 @@ input[type="number"] {
   flex-shrink: 0;
 }
 
+/* On a phone, in a budget format: whether the deck fits the budget. */
+.lmde-validation__budget {
+  flex-shrink: 0;
+}
+
+.lmde-validation__budget--ok {
+  color: var(--lmde-status-good);
+}
+
+.lmde-validation__budget--over {
+  color: var(--lmde-status-bad);
+}
+
 .lmde-validation--valid .lmde-validation__icon {
   color: var(--lmde-status-good-fill);
 }
@@ -2861,6 +2994,45 @@ button.lmde-validation__card:focus-visible {
 .lmde-validation__sheet {
   font-size: 15px;
   line-height: 1.45;
+}
+
+/* The deck's value, on a phone only: colored as in the deck bar. */
+.lmde-validation__value {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--lmde-radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.lmde-validation__value--ok {
+  color: var(--lmde-status-good);
+  background: var(--lmde-status-good-soft);
+}
+
+.lmde-validation__value--over {
+  color: var(--lmde-status-bad);
+  background: var(--lmde-status-bad-soft);
+}
+
+.lmde-validation__value--neutral {
+  color: var(--lmde-text);
+  background: var(--lmde-bg-raised);
+}
+
+.lmde-validation__amount {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.lmde-validation__cap {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lmde-validation__value-details {
+  margin: 2px 0 0;
+  font-size: 13px;
 }
 
 .lmde-validation__sheet .lmde-validation__item {
@@ -3561,12 +3733,57 @@ button.lmde-validation__card:focus-visible {
     font-size: 16px;
   }
 
+  /* Lines a finger can hit. */
+  .lmde-name-button,
+  .lmde-name-input,
+  .lmde-format-field {
+    height: 24px;
+  }
+
+  /* The text needs the width: an underline says "editable" in place of the icons. */
+  .lmde-name-button__icon,
+  .lmde-format-field__chevron {
+    display: none;
+  }
+
+  .lmde-name-button__text,
+  .lmde-format-field__text {
+    text-decoration: underline dotted var(--lmde-text-soft) 1px;
+    text-underline-offset: 3px;
+  }
+
+  .lmde-name-button,
+  .lmde-format-field {
+    margin-left: -4px;
+    padding: 0 3px;
+    max-width: calc(100% + 8px);
+  }
+
+  /* The taller lines reach into the bar's padding. */
+  .lmde-name-button,
+  .lmde-name-input {
+    margin-top: -4px;
+  }
+
+  .lmde-format-field {
+    margin-bottom: -4px;
+  }
+
+  /* While the name is edited, the bar is its field and "Salvar": the
+     deck's checks give it their room. */
+  .lmde-deckbar:has(.lmde-name-input) .lmde-deckbar__checks {
+    display: none;
+  }
+
   .lmde-deckbar__checks {
     gap: 6px;
   }
 
-  /* Icon and number only; the button's name still says it all. */
+  /* Icon and number only; the button's name still says it all. It also
+     opens the deck's value, which has no room in the bar. */
   .lmde-validation__button {
+    justify-content: center;
+    min-width: 40px;
     padding: 0 8px;
     font-size: 13px;
   }
@@ -3592,14 +3809,6 @@ button.lmde-validation__card:focus-visible {
     flex: 1 1 auto;
     min-width: 0;
     max-width: none;
-  }
-
-  .lmde-total {
-    padding: 0 8px;
-  }
-
-  .lmde-total__amount {
-    font-size: 14px;
   }
 
   /* Search results: the zone and "Adicionar" go under the card's name. */

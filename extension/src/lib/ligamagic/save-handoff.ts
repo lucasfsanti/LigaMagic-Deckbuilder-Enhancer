@@ -31,6 +31,18 @@ export interface SaveLists {
   maybe: string;
 }
 
+/** The deck's name and format, only where the user changed them. */
+export interface SaveDetails {
+  /** `deck_nome`. */
+  name?: string;
+  /** `deck_formato`: LigaMagic's format id. */
+  formatId?: string;
+}
+
+export function hasDetailChanges(details: SaveDetails | undefined): details is SaveDetails {
+  return details?.name !== undefined || details?.formatId !== undefined;
+}
+
 export type SaveStatus =
   /** Written on the deck page; the editor runner hasn't acted yet. */
   | "pending"
@@ -43,6 +55,8 @@ export interface PendingSave {
   createdAt: number;
   status: SaveStatus;
   lists: SaveLists;
+  /** The deck's new name and format, if changed. */
+  details?: SaveDetails;
   /** The deckbuilder's cards when the save started, restored on rejection. */
   workingCopy: DeckCard[];
   /** Typed prices by card name, reapplied after a successful save. */
@@ -51,6 +65,15 @@ export interface PendingSave {
 
 /** The slice of `Storage` the hand-off uses; `window.sessionStorage` in production. */
 export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** The tab's sessionStorage; undefined where the browser refuses it. */
+export function defaultSaveStorage(): SaveStorage | undefined {
+  try {
+    return globalThis.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
 
 export function pendingSaveKey(deckId: string): string {
   return `ligamagic-deckbuilder-enhancer:pendingSave:${deckId}`;
@@ -157,7 +180,12 @@ function isPendingSave(value: unknown): value is PendingSave {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
   const lists = v.lists as Record<string, unknown> | undefined;
+  const details = v.details as Record<string, unknown> | null | undefined;
   return (
+    (details === undefined ||
+      (typeof details === "object" &&
+        details !== null &&
+        [details.name, details.formatId].every((field) => field === undefined || typeof field === "string"))) &&
     typeof v.createdAt === "number" &&
     (v.status === "pending" || v.status === "submitted" || v.status === "restore") &&
     typeof lists === "object" &&

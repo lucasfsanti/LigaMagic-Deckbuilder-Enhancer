@@ -56,6 +56,17 @@ await waitForDeckbuilder(c10Page);
 const caps = await budgetCaps(c10Page);
 report.check("Commander 10 checks the budget", (await budgetChecks(c10Page)) === 1, JSON.stringify(caps));
 const budgetFill = await c10Page.locator(".lmde-deckbar .lmde-total").first().getAttribute("class");
+// On a phone, where the value isn't in the bar, a cifrão says whether it fits the budget.
+const phoneBar = async (page, shot) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: shot });
+  const cifrao = page.locator(".lmde-deckbar .lmde-validation__budget");
+  const color = (await cifrao.count()) === 0 ? "none" : await cifrao.evaluate((el) => (el.classList.contains("lmde-validation__budget--over") ? "red" : "green"));
+  return `${color}${(await page.locator(".lmde-deckbar").evaluate((el) => el.scrollWidth <= el.clientWidth)) ? "" : ", bar overflows"}`;
+};
+const phoneBars = [await phoneBar(c10Page, "verify-legality-phone-over.png"), await phoneBar(c500Page, "verify-legality-phone-ok.png"), await phoneBar(modernPage, "verify-legality-phone-none.png")];
+report.check("on a phone, a cifrão: red above the budget, green within it, none without one", phoneBars.join() === "red,green,none", phoneBars.join());
 report.check("Commander 10 budget uses its own R$10 cap (the sample deck costs ~R$47)", budgetFill?.includes("lmde-total--over") ?? false, budgetFill);
 
 await modernPage.screenshot({ path: "verify-legality-modern.png" });

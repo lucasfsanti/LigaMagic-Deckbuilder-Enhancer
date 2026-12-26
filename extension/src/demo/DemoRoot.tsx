@@ -173,6 +173,7 @@ export function DemoRoot() {
                 format={format}
                 cards={cards}
                 nameLanguage={nameLanguage}
+                totals={validation}
                 onShowCard={revealCard}
               />
         </div>

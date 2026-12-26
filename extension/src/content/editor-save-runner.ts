@@ -82,7 +82,7 @@ export function runEditorSave(deps: EditorSaveDeps): EditorSaveRun | undefined {
       giveUp(entry);
       return "no-form" as const;
     }
-    fillForm(form, keepEditorCommanderOrder(form, entry.lists));
+    fillForm(form, { lists: keepEditorCommanderOrder(form, entry.lists).lists, details: entry.details });
     const submitted: PendingSave = { ...entry, status: "submitted" };
     writePendingSave(storage, deckId, submitted);
 

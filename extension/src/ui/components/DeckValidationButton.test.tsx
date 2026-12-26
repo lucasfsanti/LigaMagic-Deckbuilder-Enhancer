@@ -5,6 +5,7 @@ import { formatById } from "../../lib/format/formats";
 import type { DeckCheck } from "../../lib/validation/check-deck";
 import type { LegalityResult } from "../../lib/legality/check-legality";
 import type { DeckCard } from "../../lib/deck/types";
+import { calculateBudget, calculateDeckValue } from "../../lib/budget/calculate-budget";
 
 const COMMANDER_500 = formatById("35")!;
 const DUEL_500 = formatById("31")!;
@@ -150,6 +151,46 @@ describe("DeckValidationButton", () => {
 });
 
 describe("DeckValidationButton's label on a phone", () => {
+  const phone = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: query !== "", addEventListener() {}, removeEventListener() {} }));
+
+  it("stands for the deck's value too, which its sheet shows first", () => {
+    phone();
+    const cards = [{ ...CARDS[0]!, pageLowestPrice: 548 }];
+    const { button } = renderButton(INVALID, { totals: { budget: calculateBudget(cards, 500) } });
+    expect(button.getAttribute("aria-label")).toBe("Validação: 4 problemas em Commander 500. Valor total: R$548,00 de R$500,00, acima do limite");
+    expect(button.querySelector(".lmde-validation__budget--over")).toBeTruthy();
+    expect(button.textContent).not.toContain("R$");
+    fireEvent.click(button);
+    const sheet = screen.getByRole("dialog", { name: "Valor e validação do deck" });
+    const value = within(sheet).getByRole("region", { name: "Valor do deck" });
+    expect(value.textContent).toBe("R$548,00 de R$500,00110% do limite de R$500,00 · R$48,00 acima do limite");
+    expect(value.classList.contains("lmde-validation__value--over")).toBe(true);
+    expect(within(sheet).getByText("Balance")).toBeTruthy();
+  });
+
+  it("has a green cifrão while the deck is within its budget", () => {
+    phone();
+    const { button } = renderButton(INVALID, { totals: { budget: calculateBudget(CARDS, 500) } });
+    expect(button.querySelector(".lmde-validation__budget--ok")).toBeTruthy();
+    expect(button.querySelector(".lmde-validation__budget--over")).toBeNull();
+    expect(button.getAttribute("aria-label")).toContain("de R$500,00, dentro do limite");
+  });
+
+  it("shows a plain value in a format with no budget", () => {
+    phone();
+    const { button } = renderButton({ state: "valid", problems: [], notices: [] }, { totals: { value: calculateDeckValue(CARDS) } });
+    expect(button.querySelector(".lmde-validation__budget")).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole("region", { name: "Valor do deck" }).textContent).toBe("R$2,00Este formato não tem limite de valor");
+  });
+
+  it("leaves the value to the deck bar on a wider screen", () => {
+    const { button } = renderButton(INVALID, { totals: { value: calculateDeckValue(CARDS) } });
+    expect(button.getAttribute("aria-label")).toBe("Validação: 4 problemas em Commander 500");
+    fireEvent.click(button);
+    expect(screen.queryByRole("region", { name: "Valor do deck" })).toBeNull();
+  });
+
   it("keeps the number apart from the words, which a phone leaves out", () => {
     render(
       <DeckValidationButton check={INVALID} legality={OK} format={COMMANDER_500} cards={CARDS} nameLanguage="en" />,

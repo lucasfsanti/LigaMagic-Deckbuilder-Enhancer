@@ -10,23 +10,26 @@ import { launchWithFixtures, openPage, waitForDeckbuilder, createReport, fixture
 
 const DECK_URL = "https://www.ligamagic.com.br/?view=dks/deck&id=1";
 const EDITOR_URL = "https://www.ligamagic.com.br/?view=dks/editar&id=1";
-const EDIT_LINK = '<div id="deck-header"><div class="menu-opcoes"><a href="https://www.ligamagic.com.br/?view=dks/editar&amp;id=1">Editar Deck</a></div></div>';
-const ownDeck = (spec) => buildDeckPage(spec).replace("<body>", `<body>${EDIT_LINK}`);
+const EDIT_LINK = '<div class="menu"><div class="menu-opcoes"><a href="https://www.ligamagic.com.br/?view=dks/editar&amp;id=1">Editar Deck</a></div></div>';
+/** The user's own deck: with the edit link in its header, under the name it is saved with. */
+const ownDeck = (spec, name = "Deck") =>
+  buildDeckPage(spec).replace('<div class="title"><span>Deck</span>', `<div class="title">${EDIT_LINK}<span>${name}</span>`);
 
 const spec = { ...SAMPLE_DECK_SPEC, sideboard: [["Mystic Remora", 3.0]] };
-const savedSpec = { ...spec, main: [...spec.main, ["Opt", 0.5]] };
+const savedSpec = { ...spec, main: [...spec.main, ["Opt", 0.5]], format: [9, "Commander"] };
+const NEW_NAME = "Serpentes & Ação — 2ª versão";
 
 // Stand-ins for LigaMagic's own client-side validation (its scripts are not in the fixture).
 const editorAccepting = fixture("ligamagic-editor/editar.html").replace(
   "</body>",
-  "<script>window.mydecks = { saveValidation: function () { return true; } };</script></body>",
+  "<script>window.loadTCGCards = function () {}; window.mydecks = { refreshRulesFormat: function () { window.top.__formatRules = (window.top.__formatRules || 0) + 1; }, saveValidation: function () { return true; } };</script></body>",
 );
 // What LigaMagic's `validateLists` + `showPopupPredefinido(1)` do for a line
 // it doesn't accept: one marker row per line, the bad one with a titled
 // arrow, and its "Preenchimento inválido" popup.
 const editorRejecting = fixture("ligamagic-editor/editar.html").replace(
   "</body>",
-  `<script>window.mydecks = { saveValidation: function () {
+  `<script>window.loadTCGCards = function () {}; window.mydecks = { refreshRulesFormat: function () { window.top.__formatRules = (window.top.__formatRules || 0) + 1; }, saveValidation: function () {
      var lines = document.getElementById("txt_deck").value.split("\\n");
      var marker = document.getElementById("lst-error-dk");
      marker.innerHTML = lines.map(function (line) {
@@ -62,7 +65,7 @@ await context.route(/ligamagic\.com\.br\/\?view=dks\/editar&id=1&edt=1/, (route)
   // LigaMagic saves and redirects to the deck page, which now has the new
   // list. Playwright doesn't route the request a fulfilled 302 leads to, so
   // the redirect is done by the response page, keeping it on the fixtures.
-  pages[DECK_URL] = ownDeck(savedSpec);
+  pages[DECK_URL] = ownDeck(savedSpec, NEW_NAME.replace("&", "&amp;"));
   // The reloaded deck page preloads the editor for the next save: that one
   // rejects, for the rejected save below.
   pages[EDITOR_URL] = editorRejecting;
@@ -111,6 +114,27 @@ report.check("save is offered, and enabled while clean", (await saveButton().cou
 await addViaSearch("Opt", "Opt");
 report.check("adding a card shows unsaved changes", (await unsaved()) === 1);
 
+// --- The deck's name and format ---
+const nameButton = () => page.getByRole("button", { name: /^Mudar o nome do deck/ });
+const formatSelect = () => page.getByRole("combobox", { name: "Formato do deck" });
+const formatText = () => page.locator(".lmde-format-field__text").textContent();
+await nameButton().click();
+await page.keyboard.type("Rascunho");
+await page.keyboard.press("Escape");
+report.check("Esc drops the name being typed", (await nameButton().textContent()) === "Deck");
+await nameButton().click();
+await page.keyboard.type(NEW_NAME);
+await page.keyboard.press("Enter");
+report.check("Enter keeps the new name", (await nameButton().textContent()) === NEW_NAME);
+const zoneOfXyris = () => page.locator(".lmde-tab__deck-list .lmde-card", { hasText: "Xyris" }).evaluate((el) => el.closest("[data-zone]").dataset.zone);
+const problems = () => page.getByRole("button", { name: /^Validação:/ }).getAttribute("aria-label");
+const inCommander500 = await problems();
+await formatSelect().selectOption({ label: "Modern" });
+report.check("in Modern the commander is in Main Deck, and the deck is checked again", (await zoneOfXyris()) === "mainDeck" && (await problems()) !== inCommander500, `${inCommander500} → ${await problems()}`);
+await page.screenshot({ path: "verify-save-format.png" });
+await formatSelect().selectOption({ label: "Commander" });
+report.check("in Commander it is the commander again, with no budget", (await zoneOfXyris()) === "comandante" && (await formatText()) === "Commander");
+
 // --- Save ---
 // Listening before the click: the save can post and reload the page quickly.
 const reloaded = page.waitForEvent("load", { timeout: 20000 });
@@ -129,8 +153,6 @@ report.check("other Maybeboard cards go to the maybeboard list", body.get("txt_m
 const untouched = {
   VALID_SEC_UNIQUE_TOKEN: "0123456789abcdef0123456789abcdef",
   iddeck: "1",
-  deck_nome: "Sample Deck",
-  deck_formato: "35",
   deck_privacidade: "2",
   txt_descricao: "",
   txt_deck_commander_edicao: "",
@@ -140,8 +162,11 @@ const untouched = {
 const changed = Object.entries(untouched).filter(([name, value]) => body.get(name) !== value);
 report.check("fields LigaMagic Deckbuilder Enhancer doesn't manage keep LigaMagic's values", changed.length === 0, changed.map(([n]) => `${n}=${body.get(n)}`).join(", "));
 
+report.check("the new name and format are sent", body.get("deck_nome") === NEW_NAME && body.get("deck_formato") === "9", `${body.get("deck_nome")} / ${body.get("deck_formato")}`);
+
 // --- Back on the deck page ---
 await waitForDeckbuilder(page, { enrichment: false });
+report.check("the reloaded deck shows them", (await nameButton().textContent()) === NEW_NAME && (await formatText()) === "Commander");
 // The confirmation is the button turning into "Salvo", and the message read
 // out by screen readers.
 await page.getByRole("button", { name: "Salvo" }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -163,6 +188,7 @@ await page.screenshot({ path: "verify-save-saved.png" });
 // --- A rejected save keeps the work and shows LigaMagic's errors ---
 tabUrls.length = 0;
 await addViaSearch("Preordain", "Preordain");
+await formatSelect().selectOption({ label: "Commander 300" });
 // "Salvo" goes back to "Salvar" a few seconds after a save.
 await saveButton().waitFor({ timeout: 10000 });
 await saveButton().click();
@@ -178,6 +204,7 @@ const preordain = mainDeck.locator(".lmde-card", { hasText: "Preordenar" });
 report.check("the flagged card is marked", (await preordain.getByRole("img", { name: "O LigaMagic não reconheceu esta linha" }).count()) === 1);
 report.check("other cards are not marked", (await page.getByRole("img", { name: "O LigaMagic não reconheceu esta linha" }).count()) === 1);
 report.check("the deck still shows unsaved changes", (await unsaved()) === 1);
+report.check("LigaMagic's own rules for the new format ran on its form", (await page.evaluate(() => window.__formatRules)) === 1);
 report.check("the tab stayed on the deck page", tabUrls.length === 0 && page.url() === DECK_URL, tabUrls.join(", "));
 report.check("no second POST", posts.length === 1);
 const reloadedEditor = await hiddenEditor();
@@ -190,11 +217,27 @@ const back = page.locator("#commander-500-save-return button");
 await back.waitFor({ timeout: 10000 });
 report.check("on the editor, LigaMagic's own message stays visible", await page.locator("#popupAlertMsg").isVisible());
 report.check("no POST from the editor either", posts.length === 1);
+report.check("the editor's own form has the unsaved format", (await page.locator("#deck_formato").inputValue()) === "34");
 await Promise.all([page.waitForURL(DECK_URL, { timeout: 10000 }), back.click()]);
 await waitForDeckbuilder(page, { enrichment: false });
 await preordain.waitFor({ timeout: 5000 }).catch(() => {});
 report.check('"Voltar ao LigaMagic Deckbuilder Enhancer" restores the unsaved card', (await preordain.count()) === 1);
+report.check("and the unsaved format", (await formatText()) === "Commander 300");
 report.check("and the deck still shows unsaved changes", (await unsaved()) === 1);
+
+// --- On a phone, with a long name ---
+await page.setViewportSize({ width: 360, height: 740 });
+await nameButton().click();
+await page.keyboard.type("Um nome de deck bem comprido, daqueles que não cabem na barra do celular");
+const field = await page.getByRole("textbox", { name: "Nome do deck" }).evaluate((el) => ({ width: el.getBoundingClientRect().width, length: el.value.length }));
+report.check("phone: the name's field has room, and stops at LigaMagic's 70 characters", field.width >= 200 && field.length === 70, JSON.stringify(field));
+if (process.env.LMDE_SHOTS) await page.screenshot({ path: `${process.env.LMDE_SHOTS}/name-phone-edit.png` });
+await page.keyboard.press("Enter");
+const bar = await page.locator(".lmde-deckbar").evaluate((el) => ({ scroll: el.scrollWidth, width: el.clientWidth, height: el.offsetHeight }));
+const formatCut = await page.locator(".lmde-format-field__text").evaluate((el) => el.scrollWidth - el.clientWidth);
+report.check("phone: the format is shown whole", formatCut <= 0, `${formatCut}px cut`);
+report.check("phone: the bar fits the screen", bar.scroll <= bar.width && bar.width <= 360, JSON.stringify(bar));
+if (process.env.LMDE_SHOTS) await page.screenshot({ path: `${process.env.LMDE_SHOTS}/name-phone.png` });
 
 await context.close();
 report.finish(errors);

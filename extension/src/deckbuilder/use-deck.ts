@@ -8,18 +8,24 @@ import {
   clearCustomOrder as clearCustomOrderInState,
   addCard as addCardInState,
   isDeckDirty,
+  setCommandersAside,
+  bringCommandersBack,
   type AddCardOutcome,
+  type SetAsideCommander,
 } from "../lib/organizer/deck-state";
 import {
   applyManualPrices,
   buildSaveLists,
   buildSaveListsWithCards,
   collectManualPrices,
+  defaultSaveStorage,
   deletePendingSave,
   editorUrl,
+  hasDetailChanges,
   readPendingSave,
   writePendingSave,
   type PendingSave,
+  type SaveDetails,
   type SaveLineCardIds,
   type SaveLists,
   type SaveStorage,
@@ -35,6 +41,7 @@ import type { CardPriceLookup } from "../lib/ligamagic/card-price";
 import { backgroundClient } from "../lib/messaging/client";
 import type { CaptureResult } from "../lib/capture/deck-page-parser";
 import type { NameLanguage } from "../lib/deck/display-name";
+import { usesCommander, type FormatRules } from "../lib/format/formats";
 import type { CaptureSource } from "../lib/capture/capture-emitter";
 import { isBasicLand, type CapturedCard, type DeckCard, type GroupingAxis, type Zone } from "../lib/deck/types";
 
@@ -67,7 +74,12 @@ export interface UseDeckOptions {
    * (save-without-leaving-deck). By default, through the preloaded editor
    * (or one loaded at that moment).
    */
-  hiddenSave?: (input: { editorUrl: string; lists: SaveLists; lineCardIds: SaveLineCardIds }) => Promise<HiddenSaveOutcome>;
+  hiddenSave?: (input: {
+    editorUrl: string;
+    lists: SaveLists;
+    lineCardIds: SaveLineCardIds;
+    details?: SaveDetails;
+  }) => Promise<HiddenSaveOutcome>;
   /** The LigaMagic origin the editor URL is built on. */
   origin?: string;
   now?: () => number;
@@ -76,6 +88,14 @@ export interface UseDeckOptions {
    * true: a non-basic card is kept at one copy.
    */
   singleton?: boolean;
+  /**
+   * Whether the format the deck is saved with is singleton, which decides the
+   * quantities read from LigaMagic's page; `singleton` by default. Kept
+   * apart so changing the format never drops a deck's copies.
+   */
+  savedSingleton?: boolean;
+  /** The deck's new name and format, if changed: saved along with the cards. */
+  details?: SaveDetails;
   /** How long to wait for the first enrichment; FIRST_ENRICHMENT_TIMEOUT_MS by default. */
   firstEnrichmentTimeoutMs?: number;
 }
@@ -85,14 +105,6 @@ export type SaveError = Exclude<HiddenSaveOutcome, { kind: "saved" }>;
 
 function defaultPreloadEditor(url: string): PreloadedEditor {
   return preloadHiddenEditor(() => createHiddenFrame(document, url));
-}
-
-function defaultSaveStorage(): SaveStorage | undefined {
-  try {
-    return globalThis.sessionStorage;
-  } catch {
-    return undefined;
-  }
 }
 
 /** The highest `added-<n>` id in use, so restored cards and new adds never share an id. */
@@ -206,6 +218,8 @@ export function useDeck(
     origin = globalThis.location?.origin ?? "https://www.ligamagic.com.br",
     now = Date.now,
     singleton = true,
+    savedSingleton = singleton,
+    details,
     firstEnrichmentTimeoutMs = FIRST_ENRICHMENT_TIMEOUT_MS,
   }: UseDeckOptions = {},
 ) {
@@ -223,6 +237,8 @@ export function useDeck(
   }
   const [zoneError, setZoneError] = useState<{ zone: Zone; message: string } | undefined>();
   const hasLocalEdits = useRef(false);
+  // Commander-zone cards a format without a commander sent to Main Deck.
+  const setAside = useRef<SetAsideCommander[]>([]);
   const enriching = useRef(new Set<string>());
   const addedCount = useRef(0);
   // Ids of added cards whose price lookup a block stopped.
@@ -238,7 +254,7 @@ export function useDeck(
   useEffect(() => {
     if (!captured || captured.status !== "ok") return;
     if (hasLocalEdits.current) return;
-    const fresh = captured.cards.map((card) => toDeckCard(card, singleton));
+    const fresh = captured.cards.map((card) => toDeckCard(card, savedSingleton));
     setBaseline(fresh);
 
     const returning = returningSave.current;
@@ -259,7 +275,7 @@ export function useDeck(
       return;
     }
     setCards((previous) => carryOverEnrichment(carryOverIds(fresh, previous), previous));
-  }, [captured, deckId, saveStorage, singleton]);
+  }, [captured, deckId, saveStorage, savedSingleton]);
 
   // The deck shows once its cards have their Scryfall data (type, color, mana
   // value), so it never first appears with every card under "Outros" and
@@ -293,7 +309,8 @@ export function useDeck(
     };
   }, [ready, canSave, deckId, origin, hiddenSave]);
 
-  const isDirty = useMemo(() => isDeckDirty(baseline, cards), [baseline, cards]);
+  const cardsDirty = useMemo(() => isDeckDirty(baseline, cards), [baseline, cards]);
+  const isDirty = cardsDirty || hasDetailChanges(details);
 
   // The browser's leave-page confirmation while edits are unsaved, except
   // during a save the user started. Read through refs so the check holds the
@@ -312,7 +329,7 @@ export function useDeck(
   }, []);
 
   function pendingEntry(lists: SaveLists, status: PendingSave["status"]): PendingSave {
-    return { createdAt: now(), status, lists, workingCopy: cards, manualPrices: collectManualPrices(cards) };
+    return { createdAt: now(), status, lists, details, workingCopy: cards, manualPrices: collectManualPrices(cards) };
   }
 
   /**
@@ -330,12 +347,12 @@ export function useDeck(
     setSaveError(undefined);
     const url = editorUrl(origin, deckId);
     let run: Promise<HiddenSaveOutcome>;
-    if (hiddenSave) run = hiddenSave({ editorUrl: url, lists, lineCardIds });
-    else if (editorRef.current) run = editorRef.current.save({ lists, lineCardIds });
+    if (hiddenSave) run = hiddenSave({ editorUrl: url, lists, lineCardIds, details });
+    else if (editorRef.current) run = editorRef.current.save({ lists, lineCardIds, details });
     else {
       // Nothing preloaded: load the editor now, for this save only.
       const editor = preloadEditorRef.current(url);
-      run = editor.save({ lists, lineCardIds }).finally(() => editor.dispose());
+      run = editor.save({ lists, lineCardIds, details }).finally(() => editor.dispose());
     }
     void run
       .catch((): HiddenSaveOutcome => ({ kind: "unavailable", reason: "no-editor" }))
@@ -435,6 +452,32 @@ export function useDeck(
     setCards(result.cards);
   }
 
+  /**
+   * Follows a change of format: without a commander, the commander zones'
+   * cards go to Main Deck; back in a format with one, they return. Returns
+   * the deck as it is now. Quantities stay: the validation points out the
+   * copies the new format doesn't allow.
+   */
+  function followFormat(format: FormatRules): DeckCard[] {
+    setSaveError(undefined);
+    let next = cards;
+    // An unknown format (the one the deck was saved with) keeps its commander.
+    if (usesCommander(format) || format.ligamagicId === undefined) {
+      next = bringCommandersBack(cards, setAside.current);
+      setAside.current = [];
+    } else {
+      const result = setCommandersAside(cards);
+      next = result.cards;
+      if (result.setAside.length > 0) setAside.current = result.setAside;
+    }
+    if (next !== cards) {
+      edited();
+      setZoneError(undefined);
+      setCards(next);
+    }
+    return next;
+  }
+
   function setQuantity(cardId: string, quantity: number) {
     edited();
     setCards((prev) => setCardQuantity(prev, cardId, quantity));
@@ -524,6 +567,7 @@ export function useDeck(
     ready,
     zoneError,
     moveCard,
+    followFormat,
     setQuantity,
     setPrice,
     removeCard,
