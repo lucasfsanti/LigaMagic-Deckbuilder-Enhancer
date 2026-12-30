@@ -97,24 +97,63 @@ describe("parseCardPage: the lowest valid printing with a listing", () => {
       ),
       "cards_stock",
       JSON.stringify([
-        { id: 1, idEdicao: "1", num: "1" },
-        { id: 2, idEdicao: "2", num: "268" },
+        { id: 1, idEdicao: "1", num: "1", extras: 0 },
+        { id: 2, idEdicao: "2", num: "268", extras: 0 },
       ]),
     );
     expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: 6.84 });
   });
 
-  it("ignores a p of 0 and [] extras", () => {
-    const html = withLiteral(
-      withLiteral(
-        solRing,
-        "cards_editions",
-        JSON.stringify([{ id: 2, idcard: 16117, code: "c15", num: "268", price: { "0": { p: "0.00" }, "2": [], "31": { p: "12.00" } } }]),
-      ),
-      "cards_stock",
-      JSON.stringify([{ id: 2, idEdicao: "2", num: "268" }]),
+  /** Sol Ring's page with these printings and listings only. */
+  const solRingWith = (editions: unknown[], stock: unknown[]) =>
+    withLiteral(withLiteral(solRing, "cards_editions", JSON.stringify(editions)), "cards_stock", JSON.stringify(stock));
+
+  it("ignores cheaper extras, as the deck page does (Shattered Sanctum: 9,24, not the 8,50 Promo)", () => {
+    const html = solRingWith(
+      [
+        { id: 480623, code: "inr", num: "283", price: { "0": { p: "9.24" }, "2": { p: "14.25" }, "3": { p: "14.25" } } },
+        { id: 480933, code: "sos", num: "260", price: { "0": { p: "9.99" }, "2": { p: "10.37" }, "3": { p: "8.50" } } },
+      ],
+      [
+        { id: 1, idEdicao: "480623", num: "283", extras: 0 },
+        { id: 2, idEdicao: "480933", num: "260", extras: "0" },
+        { id: 3, idEdicao: "480933", num: "260", extras: 3 },
+      ],
     );
-    expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: 12 });
+    expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: 9.24 });
+  });
+
+  it("ignores a foil-only printing, which repeats its foil price as the one without extras", () => {
+    const html = solRingWith(
+      [
+        { id: 1, code: "jr", num: "1", price: { "0": { p: "5.00" }, "2": { p: "5.00" } } },
+        { id: 2, code: "c15", num: "268", price: [{ p: "6.84" }] },
+      ],
+      [
+        { id: 1, idEdicao: "1", num: "1", extras: 2 },
+        { id: 2, idEdicao: "2", num: "268", extras: 0 },
+      ],
+    );
+    expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: 6.84 });
+  });
+
+  it("counts a Damaged (D) listing, as the deck page does (Demonic Consultation: 52,00)", () => {
+    const html = solRingWith(
+      [{ id: 1, code: "ia", num: "70", price: [{ p: "52.00" }] }],
+      [{ id: 1, idEdicao: "1", num: "70", extras: 0, qualid: "6" }],
+    );
+    expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: 52 });
+  });
+
+  it.each([
+    ["a p of 0", { p: "0.00" }],
+    ["[]", []],
+  ])("gives an unknown price for %s without extras, even when an extra has a price", (_label, plain) => {
+    const html = solRingWith(
+      [{ id: 2, code: "c15", num: "268", price: { "0": plain, "31": { p: "12.00" } } }],
+      [{ id: 2, idEdicao: "2", num: "268", extras: 0 }],
+    );
+    expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: undefined });
   });
 
   it("gives an unknown price when every printing is excluded", () => {
