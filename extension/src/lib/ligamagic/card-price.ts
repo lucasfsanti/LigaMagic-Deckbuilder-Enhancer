@@ -1,6 +1,8 @@
-// An added card's price: the lowest `p` across every
-// valid printing with a listing, read from the inline `cards_editions` and
-// `cards_stock` literals of the card's LigaMagic page. The page's scripts
+// An added card's price, by the same rule as the deck page's `.deck-price`:
+// the lowest `p` without extras (no Foil, Promo…) across every valid printing
+// with a listing without extras, in any condition, Damaged (D) included. Read
+// from the inline `cards_editions` and `cards_stock` literals of the card's
+// LigaMagic page. The page's scripts
 // never run and its rendered price blocks are never read. The response may
 // carry the user's own LigaMagic session header; only the <title> and the
 // two literals are read, in memory, and nothing is stored or logged.
@@ -22,8 +24,11 @@ export const INVALID_EDITION_CODES: ReadonlySet<string> = new Set([
   "med", "me2", "me3", "me4", "vma", "tpr", // MTGO only
 ]);
 
+/** The extras id of a plain copy, keying both `price` and a listing's `extras`. */
+const NO_EXTRAS = "0";
+
 export type CardPageResult =
-  /** `price` is undefined when no valid printing with a listing has a price. */
+  /** `price` is undefined when no valid printing has a price and a listing without extras. */
   | { kind: "ok"; price: number | undefined }
   | { kind: "unrecognized" }
   | { kind: "challenge" };
@@ -62,7 +67,9 @@ export function parseCardPage(html: string, requestedName: string): CardPageResu
 
   const listed = new Set<string>();
   for (const listing of stock) {
-    if (!isRecord(listing)) continue;
+    // A foil-only printing repeats its foil price as the one without extras,
+    // so the listing itself must be without extras (`0` or `"0"`).
+    if (!isRecord(listing) || String(listing.extras) !== NO_EXTRAS) continue;
     listed.add(`${String(listing.idEdicao)}|${typeof listing.num === "string" ? listing.num : ""}`);
   }
   const hasListing = (editionId: string, num: string) => listed.has(`${editionId}|${num}`) || listed.has(`${editionId}|`);
@@ -75,23 +82,18 @@ export function parseCardPage(html: string, requestedName: string): CardPageResu
     const editionId = String(edition.id);
     const num = typeof edition.num === "string" ? edition.num : "";
     if (!hasListing(editionId, num)) continue;
-    for (const p of extrasPrices(edition.price)) {
-      if (lowest === undefined || p < lowest) lowest = p;
-    }
+    const p = priceWithoutExtras(edition.price);
+    if (p !== undefined && (lowest === undefined || p < lowest)) lowest = p;
   }
   return { kind: "ok", price: lowest };
 }
 
-/** Every positive `p` of a printing's `price`, in either its object or array form. */
-function extrasPrices(price: unknown): number[] {
-  const entries = Array.isArray(price) ? price : isRecord(price) ? Object.values(price) : [];
-  const prices: number[] = [];
-  for (const entry of entries) {
-    if (!isRecord(entry)) continue; // `[]` for extras without offers
-    const p = typeof entry.p === "string" || typeof entry.p === "number" ? Number(entry.p) : NaN;
-    if (Number.isFinite(p) && p > 0) prices.push(p);
-  }
-  return prices;
+/** The positive `p` without extras of a printing's `price`, in either its object or array form. */
+function priceWithoutExtras(price: unknown): number | undefined {
+  const entry = Array.isArray(price) ? price[Number(NO_EXTRAS)] : isRecord(price) ? price[NO_EXTRAS] : undefined;
+  if (!isRecord(entry)) return undefined; // `[]` when there are no offers
+  const p = typeof entry.p === "string" || typeof entry.p === "number" ? Number(entry.p) : NaN;
+  return Number.isFinite(p) && p > 0 ? p : undefined;
 }
 
 /** The English name from "<Portuguese> / <English> | …" or "… / <English> - Busca de Cartas - …". */
