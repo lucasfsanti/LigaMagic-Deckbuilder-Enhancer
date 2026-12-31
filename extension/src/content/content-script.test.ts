@@ -55,7 +55,7 @@ describe("the Meus Decks link in LigaMagic's header", () => {
   });
 
   it("stays with the deckbuilder open and on the original page, and goes on stop", async () => {
-    document.body.innerHTML = HEADER;
+    document.body.innerHTML = `${HEADER}<div id="dk-val-1-1"><div class="pdeck-block"></div></div>`;
     const result = start({ loadUi: fakeUi().loadUi })!;
     await result.ready;
     expect(link()).not.toBeNull();
@@ -177,6 +177,51 @@ describe("content script on a deck page (tasks 1.3, 1.4, 3.1)", () => {
 
     document.body.appendChild(document.createElement("div"));
     await vi.waitFor(() => expect(listener).toHaveBeenCalled());
+  });
+});
+
+describe("content script on a deck URL without a deck", () => {
+  it("stays out of a page that holds no deck, keeping only the header link", () => {
+    document.body.innerHTML = '<header id="main-header"><div class="l-header-logo"></div></header><main><p>Deck excluído com sucesso.</p></main>';
+    const { loadUi } = fakeUi();
+
+    expect(start({ loadUi })).toBeUndefined();
+    expect(loadUi).not.toHaveBeenCalled();
+    expect(document.getElementById(DECKBUILDER_HOST_ID)).toBeNull();
+    expect(document.getElementById(OPEN_BUTTON_HOST_ID)).toBeNull();
+    expect(document.getElementById(HEADER_LINK_HOST_ID)).not.toBeNull();
+    document.getElementById(HEADER_LINK_HOST_ID)?.remove();
+  });
+
+  it("still opens on LigaMagic's notice for a deleted or private deck", async () => {
+    document.body.innerHTML = '<main><div class="alertaErro"><b>Ops!</b> Este Deck não existe</div></main>';
+    const result = start({ loadUi: fakeUi().loadUi })!;
+    await result.ready;
+    expect(result.captures.latest()).toEqual({ status: "deck-unavailable" });
+  });
+
+  it("still reports a layout change on a page that keeps the deck view but no longer parses", async () => {
+    document.body.innerHTML = '<div id="deck-view"><div class="novo-layout"></div></div>';
+    const result = start({ loadUi: fakeUi().loadUi })!;
+    await result.ready;
+    expect(result.captures.latest()).toEqual({ status: "unrecognized-page" });
+  });
+
+  it("leaves when the page stops holding a deck in place, without reporting a layout change", async () => {
+    const { loadUi, unmount } = fakeUi();
+    const result = start({ loadUi })!;
+    await result.ready;
+    const listener = vi.fn();
+    result.captures.subscribe(listener);
+    listener.mockClear();
+
+    for (const child of [...document.body.children]) if (child.id.startsWith("dk-")) child.remove();
+    document.body.insertAdjacentHTML("beforeend", "<main><p>Deck excluído com sucesso.</p></main>");
+
+    await vi.waitFor(() => expect(document.getElementById(DECKBUILDER_HOST_ID)).toBeNull());
+    expect(document.getElementById(OPEN_BUTTON_HOST_ID)).toBeNull();
+    expect(unmount).toHaveBeenCalledTimes(1);
+    expect(listener).not.toHaveBeenCalledWith({ status: "unrecognized-page" });
   });
 });
 

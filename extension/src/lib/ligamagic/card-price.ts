@@ -60,10 +60,13 @@ export function parseCardPage(html: string, requestedName: string): CardPageResu
   const englishName = readEnglishName(html);
   const editions = readLiteral(html, "cards_editions");
   const stock = readLiteral(html, "cards_stock");
-  if (englishName === undefined || !Array.isArray(editions) || !Array.isArray(stock)) {
+  // A card page carries the literals; only a page without them can be a
+  // verification. A real card page mentions "captcha" too (its "Reportar
+  // Problema" form), so the markers alone don't make one.
+  if (!Array.isArray(editions) || !Array.isArray(stock)) {
     return CHALLENGE_BODY.test(html) ? { kind: "challenge" } : { kind: "unrecognized" };
   }
-  if (normalizePriceName(englishName) !== normalizePriceName(requestedName)) return { kind: "unrecognized" };
+  if (englishName === undefined || normalizePriceName(englishName) !== normalizePriceName(requestedName)) return { kind: "unrecognized" };
 
   const listed = new Set<string>();
   for (const listing of stock) {
@@ -96,14 +99,19 @@ function priceWithoutExtras(price: unknown): number | undefined {
   return Number.isFinite(p) && p > 0 ? p : undefined;
 }
 
-/** The English name from "<Portuguese> / <English> | …" or "… / <English> - Busca de Cartas - …". */
+/**
+ * The English name from "<Portuguese> / <English> | …" or "… / <English> - Busca de Cartas - …",
+ * or, for a card with no Portuguese printing, "<English> | Busca de Cartas | …".
+ */
 function readEnglishName(html: string): string | undefined {
   const raw = /<title>([\s\S]*?)<\/title>/i.exec(html)?.[1];
   if (raw === undefined) return undefined;
   const title = decodeEntities(raw).replace(/\s+/g, " ").trim();
   // A lone " / " separates the two names; split cards use " // " inside a name.
-  const match = /^(.+?)(?<!\/) \/ (?!\/)(.+?)\s*(?:\||- Busca de Cartas)/.exec(title);
-  return match?.[2]?.trim() || undefined;
+  const both = /^(.+?)(?<!\/) \/ (?!\/)(.+?)\s*(?:\||- Busca de Cartas)/.exec(title);
+  if (both) return both[2]?.trim() || undefined;
+  const englishOnly = /^(.+?)\s*(?:\||- Busca de Cartas)/.exec(title);
+  return englishOnly?.[1]?.trim() || undefined;
 }
 
 function decodeEntities(text: string): string {

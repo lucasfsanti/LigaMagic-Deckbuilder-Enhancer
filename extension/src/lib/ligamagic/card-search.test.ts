@@ -119,6 +119,16 @@ describe("parseCardSearchBody", () => {
     });
     expect(parseCardSearchBody(body)).toEqual({ kind: "ok", results: [{ cardId: 16117, namePrimary: "Anel Solar", nameSecondary: "Sol Ring" }] });
   });
+
+  it("keeps English-only cards: key without suffix, empty Portuguese name", () => {
+    // Recorded from the live service (2026-12-31): query "test of courage".
+    const body = JSON.stringify({
+      data: [
+        { id: 1, __key: "marketplace:cards:tcg1:83914", optionFormat: 1, sNomeIdiomaPrincipal: "", sNomeIdiomaSecundario: "Test of Courage" },
+      ],
+    });
+    expect(parseCardSearchBody(body)).toEqual({ kind: "ok", results: [{ cardId: 83914, namePrimary: "Test of Courage" }] });
+  });
 });
 
 describe("HTML entities in LigaMagic's names", () => {

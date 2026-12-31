@@ -179,6 +179,19 @@ describe("parseCardPage: the lowest valid printing with a listing", () => {
     const html = solRing.replace(/<title>[^<]*<\/title>/, "<title>Fogo // Gelo / Fire // Ice | Busca de Cartas | LigaMagic</title>");
     expect(parseCardPage(html, "Fire // Ice")).toEqual({ kind: "ok", price: 6.84 });
   });
+
+  it("reads the title of a card with no Portuguese printing, which carries only the English name", () => {
+    // Recorded from the live service (2026-12-31): "Test of Courage".
+    const html = solRing.replace(/<title>[^<]*<\/title>/, "<title>Sol Ring  | Busca de Cartas | LigaMagic</title>");
+    expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: 6.84 });
+  });
+
+  it("reads a card page that mentions captcha, as its Reportar Problema form does", () => {
+    const html = solRing.replace("</body>", "<div onclick=\"loadcaptcha.report('key', 'pt-BR');\"></div><div id=\"report-problem-captcha\"></div></body>");
+    expect(parseCardPage(html, "Sol Ring")).toEqual({ kind: "ok", price: 6.84 });
+    const nameless = html.replace(/<title>[^<]*<\/title>/, "<title>LigaMagic</title>");
+    expect(parseCardPage(nameless, "Sol Ring")).toEqual({ kind: "unrecognized" });
+  });
 });
 
 describe("createCardPriceLookup", () => {
