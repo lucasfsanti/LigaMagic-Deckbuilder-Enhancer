@@ -432,6 +432,21 @@ describe("DeckbuilderRoot (task 3.1)", () => {
   });
 
   it.each([
+    ["unrecognized-page", "Não foi possível ler esta página"],
+    ["deck-unavailable", "Deck indisponível"],
+  ])("shows a %s page as a notice that leads back to the original page", async (pageStatus, title) => {
+    mockUseDeck.mockReturnValue({ cards: [], pageStatus, zoneError: undefined, moveCard: vi.fn(), setQuantity: vi.fn() });
+    onShowOriginal.mockClear();
+
+    const { DeckbuilderRoot } = await import("./DeckbuilderRoot");
+    render(<DeckbuilderRoot {...rootProps} />);
+
+    const notice = screen.getByRole("alert", { name: title });
+    fireEvent.click(within(notice).getByRole("button", { name: "Ver página original" }));
+    expect(onShowOriginal).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
     [true, 1],
     [false, 0],
   ])("shows the header's card search only when canEdit is %s (card-search spec)", async (canEdit, expected) => {

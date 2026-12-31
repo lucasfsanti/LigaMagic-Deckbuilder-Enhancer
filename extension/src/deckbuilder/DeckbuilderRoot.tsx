@@ -336,14 +336,18 @@ export function DeckbuilderRoot({
           />
         )}
         {pageStatus === "unrecognized-page" && (
-          <p className="lmde-tab__status">
-            Não foi possível ler esta página. O LigaMagic pode ter mudado o layout.
-          </p>
+          <PageNotice
+            title="Não foi possível ler esta página"
+            message="O LigaMagic pode ter mudado o layout. A página original continua disponível."
+            onShowOriginal={onShowOriginal}
+          />
         )}
         {pageStatus === "deck-unavailable" && (
-          <p className="lmde-tab__status">
-            Este deck não existe, foi excluído ou você não tem acesso a ele.
-          </p>
+          <PageNotice
+            title="Deck indisponível"
+            message="Este deck não existe, foi excluído ou você não tem acesso a ele."
+            onShowOriginal={onShowOriginal}
+          />
         )}
 
         {pageStatus === "ok" && ready && (
@@ -481,5 +485,29 @@ export function DeckbuilderRoot({
       </CardSelectionContext.Provider>
       </FlaggedCardsContext.Provider>
     </SingletonFormatContext.Provider>
+  );
+}
+
+/** Why there is no deck to show, centered where the deck would be. */
+function PageNotice({ title, message, onShowOriginal }: { title: string; message: string; onShowOriginal: () => void }) {
+  return (
+    <div className="lmde-tab__status">
+      <section className="lmde-notice" role="alert" aria-labelledby="lmde-notice-title">
+        <span className="lmde-notice__icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </span>
+        <h2 id="lmde-notice-title" className="lmde-notice__title">
+          {title}
+        </h2>
+        <p className="lmde-notice__message">{message}</p>
+        <button type="button" className="lmde-notice__action" onClick={onShowOriginal}>
+          Ver página original
+        </button>
+      </section>
+    </div>
   );
 }

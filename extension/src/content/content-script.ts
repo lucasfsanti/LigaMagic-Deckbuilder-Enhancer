@@ -1,4 +1,4 @@
-import { detectLigaMagicPage, isLigaMagicHost } from "./page-detection";
+import { detectDeckPageContent, detectLigaMagicPage, isLigaMagicHost } from "./page-detection";
 import { createHeaderLink, type HeaderLink } from "./header-link";
 import { watchPage } from "../lib/capture/watch-deck-page";
 import { parseDeckPage } from "../lib/capture/deck-page-parser";
@@ -53,8 +53,22 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
     return undefined;
   }
 
+  // A deck URL isn't enough: LigaMagic serves other pages there too (after a
+  // deck is deleted, say). Without a deck in the page, stay out of it.
+  if (detectDeckPageContent(deps.doc) === "other") return undefined;
+
   const captures = createCaptureEmitter();
-  const stopWatching = watchPage(deps.doc.body, parseDeckPage, captures.publish);
+  let left = false;
+  const stopWatching = watchPage(deps.doc.body, parseDeckPage, (result) => {
+    if (left) return;
+    // The page stopped being a deck page in place: leave LigaMagic's page as
+    // it is, rather than report a layout change.
+    if (result.status === "unrecognized-page" && detectDeckPageContent(deps.doc) === "other") {
+      leaveDeckPage();
+      return;
+    }
+    captures.publish(result);
+  });
 
   const host = createDeckbuilderHost(deps.doc);
   let mounted: MountedDeckbuilder | undefined;
@@ -62,6 +76,7 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
 
   function ensureMounted(): Promise<void> {
     mounting ??= deps.loadUi().then((ui) => {
+      if (left) return;
       mounted = ui.mount({
         host,
         pageUrl: deps.url.href,
@@ -77,11 +92,13 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
   }
 
   function showOriginal(): void {
+    if (left) return;
     host.hide();
     openButton.show();
   }
 
   async function showDeckbuilder(): Promise<void> {
+    if (left) return;
     openButton.hide();
     host.show();
     try {
@@ -110,6 +127,17 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
       : showDeckbuilder(),
   );
 
+  /** Removes the deckbuilder and its button; only the header link stays. */
+  function leaveDeckPage(): void {
+    if (left) return;
+    left = true;
+    stopWatching();
+    mounted?.unmount();
+    mounted = undefined;
+    host.destroy();
+    openButton.destroy();
+  }
+
   return {
     captures,
     host,
@@ -118,10 +146,7 @@ export function startContentScript(deps: ContentScriptDeps): RunningContentScrip
     showOriginal,
     ready,
     stop() {
-      stopWatching();
-      mounted?.unmount();
-      host.destroy();
-      openButton.destroy();
+      leaveDeckPage();
       headerLink?.destroy();
     },
   };
