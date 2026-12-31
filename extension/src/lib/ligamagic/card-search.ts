@@ -30,7 +30,8 @@ export type CardSearchResponse =
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-const CARD_KEY = /^marketplace:cards:tcg1:(\d+)_\d+$/;
+// Most keys carry a "_N" suffix ("16117_1"), but some don't ("83914").
+const CARD_KEY = /^marketplace:cards:tcg1:(\d+)(?:_\d+)?$/;
 
 export function normalizeSearchQuery(text: string): string {
   return text.trim().toLowerCase();
@@ -131,9 +132,10 @@ function nameField(value: unknown): string {
 function toCardResult(entry: unknown): CardSearchResult | undefined {
   if (!isRecord(entry) || entry.optionFormat !== 1 || typeof entry.__key !== "string") return undefined;
   const key = CARD_KEY.exec(entry.__key);
-  const namePrimary = nameField(entry.sNomeIdiomaPrincipal);
-  if (!key || !namePrimary) return undefined;
   const nameSecondary = nameField(entry.sNomeIdiomaSecundario);
+  // Cards with no Portuguese printing come with an empty primary name.
+  const namePrimary = nameField(entry.sNomeIdiomaPrincipal) || nameSecondary;
+  if (!key || !namePrimary) return undefined;
   // Art Cards aren't playable and don't resolve on Scryfall.
   if (/\(Art Card/i.test(nameSecondary) || /\(Art Card/i.test(namePrimary)) return undefined;
   return {
